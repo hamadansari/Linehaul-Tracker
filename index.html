@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -6,30 +7,28 @@
 <title>Linehaul Cutoff Tracker</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/tabler-icons.min.css">
 
-<script type="module">
-// Import the functions you need from the SDKs you need
-import { initializeApp } from "firebase/app";
-import { getAnalytics } from "firebase/analytics";
-// TODO: Add SDKs for Firebase products that you want to use
-// https://firebase.google.com/docs/web/setup#available-libraries
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
-const firebaseConfig = {
-  apiKey: "AIzaSyA4Xw61xVOWWj8laA6tCWlvUjUllGmFRYQ",
-  authDomain: "linehaul-tracker.firebaseapp.com",
-  databaseURL: "https://linehaul-tracker-default-rtdb.firebaseio.com",
-  projectId: "linehaul-tracker",
-  storageBucket: "linehaul-tracker.firebasestorage.app",
-  messagingSenderId: "760631535281",
-  appId: "1:760631535281:web:a1ed9ba426fb72b024e490",
-  measurementId: "G-FVJNE4WSFD"
-};
+<script>
+  // Firebase Configuration (Corrected & Stable Alignment)
+  const firebaseConfig = {
+    apiKey: "AIzaSyA4Xw61xVOWWj8laA6tCWlvUJuLlGmFRYQ",
+    authDomain: "linehaul-tracker.firebaseapp.com",
+    databaseURL: "https://linehaul-tracker-default-rtdb.firebaseio.com",
+    projectId: "linehaul-tracker",
+    storageBucket: "linehaul-tracker.appspot.com",
+    messagingSenderId: "760631535281",
+    appId: "1:760631535281:web:431f533eecc88c5724e490",
+    measurementId: "G-84LLNNK98M"
+  };
 
-// Initialize Firebase
-const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
-</script>
+  // Initialize Firebase App
+  if (!firebase.apps.length) {
+    firebase.initializeApp(firebaseConfig);
+  }
+  const db = firebase.database();
+
   
   // Unified Global Interface Engine
   window._fb = {
@@ -52,13 +51,6 @@ const analytics = getAnalytics(app);
     },
     async loadRouteMap() {
       const snap = await db.ref(`linehaul/routeMap`).once('value');
-      return snap.exists() ? snap.val() : [];
-    },
-    async saveVnums(vnums) {
-      return db.ref(`linehaul/vnums`).set(vnums);
-    },
-    async loadVnums() {
-      const snap = await db.ref(`linehaul/vnums`).once('value');
       return snap.exists() ? snap.val() : [];
     },
     onDayChange(date, cb) {
@@ -240,14 +232,6 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 /* btn-map */
 .btn-map{background:rgba(240,165,0,.1);color:var(--acc);border:1px solid rgba(240,165,0,.4);}
 .btn-map:hover{background:rgba(240,165,0,.2);color:var(--acc);}
-.btn-vnum{background:rgba(155,89,182,.1);color:#9b59b6;border:1px solid rgba(155,89,182,.4);}
-.btn-vnum:hover{background:rgba(155,89,182,.2);color:#9b59b6;}
-
-/* Vnum tag chips */
-.vnum-chip{display:inline-flex;align-items:center;gap:5px;background:var(--hi);border:1px solid var(--border);border-radius:6px;padding:4px 9px;font-family:'Space Mono',monospace;font-size:11px;color:var(--acc);}
-.vnum-chip button{background:none;border:none;color:var(--mut);cursor:pointer;font-size:13px;line-height:1;padding:0;}
-.vnum-chip button:hover{color:var(--dng);}
-.vnum-grid{display:flex;flex-wrap:wrap;gap:6px;padding:10px 14px;max-height:240px;overflow-y:auto;}
 
 @media(max-width:900px){.grid2{grid-template-columns:1fr}}
 </style>
@@ -280,7 +264,6 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
     </div>
     <button class="btn btn-sla" onclick="openSlaModal()"><i class="ti ti-settings" style="margin-right:4px"></i>Manage SLAs</button>
     <button class="btn btn-map" onclick="openRouteMapModal()"><i class="ti ti-map-pin" style="margin-right:4px"></i>Route → City</button>
-    <button class="btn btn-vnum" onclick="openVnumModal()"><i class="ti ti-truck" style="margin-right:4px"></i>Vehicles</button>
     <div class="live"><div class="dot"></div>LIVE</div>
     <div id="clock">--:--:--</div>
   </div>
@@ -299,15 +282,12 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 
 <div class="main">
   <div class="date-bar">
-    <span style="font-size:10px;color:var(--mut);letter-spacing:1.5px;font-family:'Space Mono',monospace;white-space:nowrap;">📅 DATE:</span>
     <input type="date" id="datePicker">
-    <div id="savedDates" style="display:flex;gap:5px;flex-wrap:wrap;align-items:center;"></div>
+    <div id="savedDates" style="display:flex;gap:5px;flex-wrap:wrap"></div>
     <div style="margin-left:auto;position:relative;">
-      <button class="btn" onclick="toggleExport()"><i class="ti ti-upload" style="font-size:13px;vertical-align:-2px;margin-right:3px"></i>Export ▾</button>
+      <button class="btn" onclick="toggleExport()">Export ▾</button>
       <div class="dropdown" id="exportDD" style="display:none">
-        <button onclick="exportPDF()"><i class="ti ti-printer" style="margin-right:6px"></i>Print / Save PDF</button>
-        <button onclick="exportCSV()"><i class="ti ti-table" style="margin-right:6px"></i>CSV (Excel)</button>
-        <button onclick="exportJSON()"><i class="ti ti-file-code" style="margin-right:6px"></i>JSON Backup</button>
+        <button onclick="exportCSV()">CSV Export</button>
       </div>
     </div>
   </div>
@@ -392,11 +372,7 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
     </div>
     <div class="modal-body">
       <input type="hidden" id="editIndex">
-      <div class="field">
-        <label>Vehicle Number</label>
-        <input type="text" id="fVnum" placeholder="Type or select..." list="vnumDatalist" autocomplete="off" style="text-transform:uppercase">
-        <datalist id="vnumDatalist"></datalist>
-      </div>
+      <div class="field"><label>Vehicle Number</label><input type="text" id="fVnum" placeholder="e.g. LHR-789"></div>
       <div class="field"><label>Route</label><select id="fRoute"></select></div>
       <div class="frow">
         <div class="field"><label>Departure Time</label><input type="time" id="fDept"></div>
@@ -542,8 +518,6 @@ async function initApp() {
 
 function setupRealtimeSync(date) {
   setSyncBadge('syncing', 'Syncing...');
-  document.getElementById('loadingMsg').style.display = 'block';
-  document.getElementById('contentArea').style.display = 'none';
   window._fb.onDayChange(date, (data) => {
     if(data) {
       currentDayData = data;
@@ -935,16 +909,8 @@ function populateRouteDropdowns() {
 }
 
 document.getElementById('datePicker').addEventListener('change', function() {
-  const newDate = this.value;
-  if(!newDate || newDate === selectedDate) return;
   window._fb.offDayChange(selectedDate);
-  selectedDate = newDate;
-  // Show loading, hide content
-  document.getElementById('loadingMsg').style.display = 'block';
-  document.getElementById('contentArea').style.display = 'none';
-  // Reset data
-  currentDayData = { vehicles: [], leftovers: {}, globalCutoff: globalCutoffVal };
-  renderDashboard();
+  selectedDate = this.value;
   setupRealtimeSync(selectedDate);
   refreshSavedDatePills();
 });
@@ -959,26 +925,8 @@ async function refreshSavedDatePills() {
   const wrap = document.getElementById('savedDates');
   wrap.innerHTML = '';
   let dates = await window._fb.listDates();
-  dates.slice(0, 7).forEach(d => {
+  dates.slice(0, 5).forEach(d => {
     let b = document.createElement('button');
-    b.className = `date-pill ${selectedDate === d ? 'active' : ''}`;
-    b.textContent = d;
-    b.onclick = () => {
-      if(d === selectedDate) return;
-      window._fb.offDayChange(selectedDate);
-      selectedDate = d;
-      document.getElementById('datePicker').value = d;
-      // Show loading, hide content
-      document.getElementById('loadingMsg').style.display = 'block';
-      document.getElementById('contentArea').style.display = 'none';
-      currentDayData = { vehicles: [], leftovers: {}, globalCutoff: globalCutoffVal };
-      renderDashboard();
-      setupRealtimeSync(d);
-      refreshSavedDatePills();
-    };
-    wrap.appendChild(b);
-  });
-}
     b.className = `date-pill ${selectedDate === d ? 'active' : ''}`;
     b.textContent = d;
     b.onclick = () => {
