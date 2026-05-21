@@ -6,28 +6,30 @@
 <title>Linehaul Cutoff Tracker</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/tabler-icons.min.css">
 
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+<script type="module">
+  // Import the functions you need from the SDKs you need
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-app.js";
+  import { getAnalytics } from "https://www.gstatic.com/firebasejs/12.13.0/firebase-analytics.js";
+  // TODO: Add SDKs for Firebase products that you want to use
+  // https://firebase.google.com/docs/web/setup#available-libraries
 
-<script>
-  // Firebase Configuration (Corrected & Stable Alignment)
+  // Your web app's Firebase configuration
+  // For Firebase JS SDK v7.20.0 and later, measurementId is optional
   const firebaseConfig = {
-    apiKey: "AIzaSyA4Xw61xVOWWj8laA6tCWlvUJuLlGmFRYQ",
+    apiKey: "AIzaSyA4Xw61xVOWWj8laA6tCWlvUjUllGmFRYQ",
     authDomain: "linehaul-tracker.firebaseapp.com",
     databaseURL: "https://linehaul-tracker-default-rtdb.firebaseio.com",
     projectId: "linehaul-tracker",
-    storageBucket: "linehaul-tracker.appspot.com",
+    storageBucket: "linehaul-tracker.firebasestorage.app",
     messagingSenderId: "760631535281",
-    appId: "1:760631535281:web:431f533eecc88c5724e490",
-    measurementId: "G-84LLNNK98M"
+    appId: "1:760631535281:web:a1ed9ba426fb72b024e490",
+    measurementId: "G-FVJNE4WSFD"
   };
 
-  // Initialize Firebase App
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-  }
-  const db = firebase.database();
-
+  // Initialize Firebase
+  const app = initializeApp(firebaseConfig);
+  const analytics = getAnalytics(app);
+</script>
   
   // Unified Global Interface Engine
   window._fb = {
