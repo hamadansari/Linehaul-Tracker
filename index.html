@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -228,6 +229,46 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 
 @media(max-width:900px){.grid2{grid-template-columns:1fr}}
 
+/* DATE RANGE */
+.date-range-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.date-range-sep{color:var(--mut);font-family:'Space Mono',monospace;font-size:11px;}
+.date-range-label{font-size:9px;letter-spacing:1.5px;color:var(--mut);font-family:'Space Mono',monospace;text-transform:uppercase;}
+
+/* OPERATIONS TABS */
+.ops-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);padding:0 15px;background:var(--surface);}
+.ops-tab{padding:9px 18px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;color:var(--mut);font-family:'Oswald',sans-serif;display:flex;align-items:center;gap:6px;}
+.ops-tab:hover{color:var(--text);}
+.ops-tab.active{color:var(--acc);border-bottom-color:var(--acc);}
+.ops-tab .tab-count{background:var(--hi);border:1px solid var(--border);border-radius:10px;padding:1px 7px;font-size:9px;font-family:'Space Mono',monospace;min-width:20px;text-align:center;}
+.ops-tab.active .tab-count{background:rgba(240,165,0,.15);border-color:rgba(240,165,0,.4);color:var(--acc);}
+.ops-tab.tab-arrived .tab-count{background:rgba(39,174,96,.12);border-color:rgba(39,174,96,.3);}
+.ops-tab.tab-arrived.active{color:var(--ok);border-bottom-color:var(--ok);}
+.ops-tab.tab-departed .tab-count{background:rgba(0,201,167,.12);border-color:rgba(0,201,167,.3);}
+.ops-tab.tab-departed.active{color:var(--acc2);border-bottom-color:var(--acc2);}
+.ops-tab.tab-enroute .tab-count{background:rgba(240,165,0,.1);border-color:rgba(240,165,0,.25);}
+.ops-tab.tab-late .tab-count{background:rgba(231,76,60,.12);border-color:rgba(231,76,60,.3);}
+.ops-tab.tab-late.active{color:var(--dng);border-bottom-color:var(--dng);}
+
+/* NEON STATUS LIGHTS */
+@keyframes blinkRed{0%,100%{box-shadow:0 0 6px 2px rgba(231,76,60,.9),0 0 14px 4px rgba(231,76,60,.5);opacity:1;}50%{box-shadow:0 0 2px 1px rgba(231,76,60,.3);opacity:.4;}}
+@keyframes blinkGreen{0%,100%{box-shadow:0 0 6px 2px rgba(39,174,96,.9),0 0 14px 4px rgba(39,174,96,.5);opacity:1;}50%{box-shadow:0 0 8px 3px rgba(39,174,96,.6);opacity:.8;}}
+@keyframes blinkYellow{0%,100%{box-shadow:0 0 6px 2px rgba(230,126,34,.9),0 0 14px 4px rgba(230,126,34,.5);opacity:1;}50%{box-shadow:0 0 3px 1px rgba(230,126,34,.3);opacity:.5;}}
+.neon-dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0;}
+.neon-red{background:#e74c3c;animation:blinkRed 1s infinite;}
+.neon-green{background:#27ae60;animation:blinkGreen 2s infinite;}
+.neon-yellow{background:#e67e22;animation:blinkYellow 1.4s infinite;}
+.neon-grey{background:var(--mut);opacity:.5;}
+
+/* CSV UPLOAD DROP ZONE */
+.csv-drop{border:2px dashed var(--border);border-radius:10px;padding:18px;text-align:center;cursor:pointer;transition:all .2s;background:rgba(0,201,167,.03);}
+.csv-drop:hover,.csv-drop.dragover{border-color:var(--acc2);background:rgba(0,201,167,.07);}
+.csv-drop i{font-size:28px;color:var(--acc2);display:block;margin-bottom:8px;}
+.csv-drop-label{font-size:12px;color:var(--acc2);font-family:'Space Mono',monospace;}
+.csv-drop-sub{font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;margin-top:4px;}
+.csv-preview{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px;font-family:'Space Mono',monospace;font-size:10px;color:var(--acc2);max-height:130px;overflow-y:auto;white-space:pre;margin-top:8px;display:none;}
+.btn-template{background:rgba(0,201,167,.1);color:var(--acc2);border:1px solid rgba(0,201,167,.35);}
+.btn-template:hover{background:rgba(0,201,167,.2);}
+
 /* PRINT OPTIMIZATION CSS */
 @media print {
   body { background: #fff !important; color: #000 !important; font-family: Arial, sans-serif !important; }
@@ -286,14 +327,25 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 
 <div class="main">
   <div class="date-bar">
-    <div class="date-select-wrap">
-      <i class="ti ti-calendar" style="color:var(--acc); font-size:14px;"></i>
-      <select id="savedDatesDropdown">
-        <option value="">-- Select History Date --</option>
-      </select>
+    <i class="ti ti-calendar-range" style="color:var(--acc); font-size:16px;flex-shrink:0;"></i>
+    <div class="date-range-wrap">
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <span class="date-range-label">From</span>
+        <input type="date" id="dateFrom" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 10px;font-family:'Space Mono',monospace;font-size:12px;outline:none;cursor:pointer;">
+      </div>
+      <div class="date-range-sep" style="margin-top:16px;">→</div>
+      <div style="display:flex;flex-direction:column;gap:2px;">
+        <span class="date-range-label">To</span>
+        <input type="date" id="dateTo" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 10px;font-family:'Space Mono',monospace;font-size:12px;outline:none;cursor:pointer;">
+      </div>
+      <button class="btn btn-acc" onclick="applyDateRange()" style="margin-top:14px;padding:6px 12px;font-size:12px;"><i class="ti ti-filter" style="font-size:12px;vertical-align:-1px;margin-right:3px"></i>Apply Range</button>
+      <button class="btn" onclick="resetToToday()" style="margin-top:14px;padding:6px 10px;font-size:12px;" title="Reset to today"><i class="ti ti-calendar-event" style="font-size:12px;vertical-align:-1px;"></i></button>
     </div>
-    <span style="color:var(--mut); font-size:12px;">or Select New:</span>
-    <input type="date" id="datePicker">
+
+    <div style="background:rgba(240,165,0,.08);border:1px solid rgba(240,165,0,.2);border-radius:8px;padding:4px 10px;font-family:'Space Mono',monospace;font-size:11px;color:var(--acc);display:flex;align-items:center;gap:6px;" id="activeDateLabel">
+      <i class="ti ti-clock-record" style="font-size:12px;"></i>
+      <span id="activeDateText">Today</span>
+    </div>
 
     <div style="margin-left:auto; position:relative; display:flex; gap:8px;">
       <button class="btn btn-bulk" onclick="openBulkModal()"><i class="ti ti-layers-plus"></i> Bulk Add Vehicles</button>
@@ -324,10 +376,28 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
           <span class="panel-title">Operations Control</span>
           <button class="btn btn-acc" onclick="openModal()"><i class="ti ti-plus"></i> Add Vehicle</button>
         </div>
+        <div class="ops-tabs" id="opsTabs">
+          <div class="ops-tab active" data-tab="all" onclick="switchTab('all')">
+            All <span class="tab-count" id="cnt-all">0</span>
+          </div>
+          <div class="ops-tab tab-arrived" data-tab="arrived" onclick="switchTab('arrived')">
+            <span style="color:var(--ok)">●</span> Arrived <span class="tab-count" id="cnt-arrived">0</span>
+          </div>
+          <div class="ops-tab tab-departed" data-tab="departed" onclick="switchTab('departed')">
+            <span style="color:var(--acc2)">●</span> Departed <span class="tab-count" id="cnt-departed">0</span>
+          </div>
+          <div class="ops-tab tab-enroute" data-tab="enroute" onclick="switchTab('enroute')">
+            <span style="color:var(--acc)">●</span> Enroute <span class="tab-count" id="cnt-enroute">0</span>
+          </div>
+          <div class="ops-tab tab-late" data-tab="late" onclick="switchTab('late')">
+            <span style="color:var(--dng)">●</span> Late/Missed <span class="tab-count" id="cnt-late">0</span>
+          </div>
+        </div>
         <div class="tbl-wrap">
           <table>
             <thead>
               <tr>
+                <th style="width:28px"></th>
                 <th>Vehicle #</th>
                 <th>Route</th>
                 <th>Departure Time</th>
@@ -434,17 +504,39 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
       <button class="ibt" onclick="closeBulkModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
-      <div style="font-size:11px; color:var(--mut); line-height:1.5; background:rgba(0,201,167,0.05); padding:10px; border-radius:8px; border:1px dashed rgba(0,201,167,0.2);">
-        💡 **Format:** `Vehicle#, Route, PkgCount, OnCall(Y/N)` <br>
-        Har gari ko nayi line par likhein. SLA Cutoffs unke route k mutabiq auto pick ho jayenge.<br>
-        *Example:* <br>
-        LHR-1122, LSC-KSC, 1450, N <br>
-        MN-9988, LSC-ISB, 850, Y
+
+      <!-- Tab toggle -->
+      <div style="display:flex;gap:6px;margin-bottom:4px;">
+        <button class="btn btn-acc" id="bulkTabText" onclick="switchBulkTab('text')" style="font-size:11px;padding:5px 12px;">✏️ Manual Text</button>
+        <button class="btn" id="bulkTabCsv" onclick="switchBulkTab('csv')" style="font-size:11px;padding:5px 12px;"><i class="ti ti-file-upload" style="font-size:12px;vertical-align:-1px;margin-right:3px"></i>CSV Upload</button>
+        <button class="btn btn-template" onclick="downloadBulkTemplate()" style="font-size:11px;padding:5px 12px;margin-left:auto;"><i class="ti ti-download" style="font-size:12px;vertical-align:-1px;margin-right:3px"></i>Download Template</button>
       </div>
-      <div class="field" style="margin-top:5px;">
-        <label>Vehicles Matrix Data</label>
-        <textarea id="bulkDataInput" rows="10" placeholder="LHR-1122, LSC-KSC, 1450, N&#10;MN-9988, LSC-ISB, 850, Y" style="background:var(--surface); color:#fff; border:1px solid var(--border); border-radius:8px; padding:10px; font-family:'Space Mono', monospace; font-size:12px; resize:vertical;"></textarea>
+
+      <!-- Manual Text Panel -->
+      <div id="bulkPanelText">
+        <div style="font-size:11px; color:var(--mut); line-height:1.5; background:rgba(0,201,167,0.05); padding:10px; border-radius:8px; border:1px dashed rgba(0,201,167,0.2);">
+          💡 <strong>Format:</strong> <code style="color:var(--acc2)">Vehicle#, Route, PkgCount, OnCall(Y/N)</code><br>
+          Har gari ko nayi line par likhein. SLA Cutoffs route k mutabiq auto set honge.<br>
+          <em>Example:</em> LHR-1122, LSC-KSC, 1450, N
+        </div>
+        <div class="field" style="margin-top:5px;">
+          <label>Vehicles Matrix Data</label>
+          <textarea id="bulkDataInput" rows="8" placeholder="LHR-1122, LSC-KSC, 1450, N&#10;MN-9988, LSC-ISB, 850, Y" style="background:var(--surface); color:#fff; border:1px solid var(--border); border-radius:8px; padding:10px; font-family:'Space Mono', monospace; font-size:12px; resize:vertical;"></textarea>
+        </div>
       </div>
+
+      <!-- CSV Upload Panel -->
+      <div id="bulkPanelCsv" style="display:none;">
+        <div class="csv-drop" id="bulkCsvDrop" onclick="document.getElementById('bulkCsvInput').click()" ondragover="event.preventDefault();this.classList.add('dragover')" ondragleave="this.classList.remove('dragover')" ondrop="handleBulkCsvDrop(event)">
+          <i class="ti ti-file-spreadsheet"></i>
+          <div class="csv-drop-label">CSV file drag karein ya click karein</div>
+          <div class="csv-drop-sub">Vehicle#, Route, PkgCount, OnCall(Y/N) columns required</div>
+          <input type="file" id="bulkCsvInput" accept=".csv" style="display:none" onchange="handleBulkCsvFile(this.files[0])">
+        </div>
+        <div class="csv-preview" id="bulkCsvPreview"></div>
+        <div style="font-size:10px;color:var(--ok);font-family:'Space Mono',monospace;margin-top:6px;display:none;" id="bulkCsvStatus"></div>
+      </div>
+
     </div>
     <div class="modal-ft">
       <button class="btn" onclick="closeBulkModal()">Cancel</button>
@@ -460,6 +552,19 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
       <button class="ibt" onclick="closeSlaModal()"><i class="ti ti-x"></i></button>
     </div>
     <div class="modal-body">
+
+      <!-- SLA Import row -->
+      <div style="display:flex;gap:8px;align-items:center;background:rgba(0,201,167,.05);padding:9px;border-radius:8px;border:1px dashed rgba(0,201,167,.2);">
+        <i class="ti ti-file-import" style="color:var(--acc2);font-size:18px;flex-shrink:0;"></i>
+        <div style="flex:1">
+          <div style="font-size:11px;color:var(--acc2);font-family:'Space Mono',monospace;font-weight:700;">CSV Bulk Import</div>
+          <div style="font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;">Format: Route, Cutoff_Time (e.g. LSC-ISB, 23:00)</div>
+        </div>
+        <button class="btn btn-template" onclick="downloadSlaTemplate()" style="font-size:11px;padding:5px 10px;"><i class="ti ti-download" style="font-size:12px;margin-right:3px;vertical-align:-1px"></i>Template</button>
+        <button class="btn btn-sla" onclick="document.getElementById('slaCsvInput').click()" style="font-size:11px;padding:5px 10px;"><i class="ti ti-upload" style="font-size:12px;margin-right:3px;vertical-align:-1px"></i>Upload CSV</button>
+        <input type="file" id="slaCsvInput" accept=".csv" style="display:none" onchange="handleSlaCsvUpload(this)">
+      </div>
+
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Route Group</th><th>Target Cutoff</th><th>Action</th></tr></thead>
@@ -525,9 +630,14 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 
 <script>
 let currentDayData = { vehicles: [], leftovers: {} };
+let allDatesData = {}; // for date range: date -> vehicles array
 let slas = [];
 let routeMap = [];
 let selectedDate = '';
+let dateRangeFrom = '';
+let dateRangeTo = '';
+let isRangeMode = false;
+let activeTab = 'all';
 let globalCutoffVal = '23:00';
 
 function toDay() {
@@ -550,21 +660,115 @@ async function initApp() {
   }
 
   routeMap = await window._fb.loadRouteMap() || [];
-
   populateRouteDropdowns();
   renderSlaQuick();
 
-  selectedDate = toDay();
-  document.getElementById('datePicker').value = selectedDate;
+  const today = toDay();
+  selectedDate = today;
+  dateRangeFrom = today;
+  dateRangeTo = today;
+  document.getElementById('dateFrom').value = today;
+  document.getElementById('dateTo').value = today;
   document.getElementById('globalCutoff').value = globalCutoffVal;
+  updateActiveDateLabel();
   
   setupRealtimeSync(selectedDate);
-  await refreshSavedDateDropdown();
+}
+
+function updateActiveDateLabel() {
+  const el = document.getElementById('activeDateText');
+  if(!el) return;
+  if(!isRangeMode || dateRangeFrom === dateRangeTo) {
+    const d = new Date(dateRangeFrom + 'T00:00:00');
+    el.textContent = d.toLocaleDateString('en-PK', { weekday:'short', year:'numeric', month:'short', day:'numeric' });
+  } else {
+    el.textContent = `${dateRangeFrom} → ${dateRangeTo}`;
+  }
+}
+
+async function applyDateRange() {
+  const from = document.getElementById('dateFrom').value;
+  const to = document.getElementById('dateTo').value;
+  if(!from || !to) { showToast('Dono dates select karein'); return; }
+  if(from > to) { showToast('From date, To date se pehle honi chahiye'); return; }
+  
+  dateRangeFrom = from;
+  dateRangeTo = to;
+  
+  if(from === to) {
+    // Single date mode
+    isRangeMode = false;
+    window._fb.offDayChange(selectedDate);
+    selectedDate = from;
+    updateActiveDateLabel();
+    setupRealtimeSync(selectedDate);
+  } else {
+    // Range mode - load all dates in range
+    isRangeMode = true;
+    window._fb.offDayChange(selectedDate);
+    updateActiveDateLabel();
+    await loadDateRange(from, to);
+  }
+}
+
+function resetToToday() {
+  const today = toDay();
+  document.getElementById('dateFrom').value = today;
+  document.getElementById('dateTo').value = today;
+  applyDateRange();
+}
+
+async function loadDateRange(from, to) {
+  setSyncBadge('syncing', 'Loading range...');
+  document.getElementById('loadingMsg').style.display = 'block';
+  document.getElementById('contentArea').style.display = 'none';
+  
+  // Generate dates between from and to
+  const dates = [];
+  let cur = new Date(from + 'T00:00:00');
+  const end = new Date(to + 'T00:00:00');
+  while(cur <= end) {
+    const ds = `${cur.getFullYear()}-${String(cur.getMonth()+1).padStart(2,'0')}-${String(cur.getDate()).padStart(2,'0')}`;
+    dates.push(ds);
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  allDatesData = {};
+  const mergedVehicles = [];
+  
+  for(const d of dates) {
+    const snap = await db.ref(`linehaul/days/${d}`).once('value');
+    if(snap.exists()) {
+      const dayData = snap.val();
+      allDatesData[d] = dayData;
+      if(dayData.vehicles) {
+        dayData.vehicles.forEach(v => {
+          mergedVehicles.push({ ...v, _date: d });
+        });
+      }
+    }
+  }
+  
+  currentDayData = { vehicles: mergedVehicles, leftovers: {} };
+  // Merge leftovers
+  Object.values(allDatesData).forEach(dd => {
+    if(dd.leftovers) {
+      Object.entries(dd.leftovers).forEach(([city, qty]) => {
+        currentDayData.leftovers[city] = (currentDayData.leftovers[city] || 0) + parseInt(qty || 0);
+      });
+    }
+  });
+  
+  document.getElementById('loadingMsg').style.display = 'none';
+  document.getElementById('contentArea').style.display = 'block';
+  renderDashboard();
+  setSyncBadge('synced', 'Range Loaded');
 }
 
 function setupRealtimeSync(date) {
   setSyncBadge('syncing', 'Syncing...');
   window._fb.onDayChange(date, (data) => {
+    if(isRangeMode) return; // ignore in range mode
     if(data) {
       currentDayData = data;
       if(!currentDayData.vehicles) currentDayData.vehicles = [];
@@ -590,6 +794,24 @@ function renderDashboard() {
   renderLeftovers();
   renderTicker();
   renderSlaQuick();
+  updateTabCounts();
+}
+
+function switchTab(tab) {
+  activeTab = tab;
+  document.querySelectorAll('.ops-tab').forEach(el => el.classList.remove('active'));
+  const el = document.querySelector(`.ops-tab[data-tab="${tab}"]`);
+  if(el) el.classList.add('active');
+  renderTable();
+}
+
+function updateTabCounts() {
+  const vs = currentDayData.vehicles || [];
+  document.getElementById('cnt-all').textContent = vs.length;
+  document.getElementById('cnt-arrived').textContent = vs.filter(v => v.status === 'Arrived').length;
+  document.getElementById('cnt-departed').textContent = vs.filter(v => v.status === 'Departed').length;
+  document.getElementById('cnt-enroute').textContent = vs.filter(v => v.status === 'Enroute').length;
+  document.getElementById('cnt-late').textContent = vs.filter(v => v.status === 'Departed' && v.dept && v.outCut && v.dept > v.outCut).length;
 }
 
 function renderStats() {
@@ -620,16 +842,56 @@ function renderStats() {
   document.getElementById('loTotal').textContent = loSum;
 }
 
+function getNeonDot(v) {
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; };
+
+  if(v.status === 'Departed') {
+    if(v.dept && v.outCut && v.dept <= v.outCut) {
+      return `<span class="neon-dot neon-green" title="On-time departure"></span>`;
+    } else if(v.dept && v.outCut && v.dept > v.outCut) {
+      return `<span class="neon-dot neon-yellow" title="Late departure"></span>`;
+    }
+    return `<span class="neon-dot neon-green" title="Departed"></span>`;
+  }
+  if(v.status === 'Arrived') {
+    return `<span class="neon-dot neon-green" title="Arrived at hub"></span>`;
+  }
+  // Enroute — check if cutoff is approaching
+  const outCutMin = toMin(v.outCut);
+  if(outCutMin !== null) {
+    const diff = outCutMin - nowMin;
+    if(diff <= 30 && diff >= 0) {
+      return `<span class="neon-dot neon-red" title="Departure karib — ${diff}m baki"></span>`;
+    }
+    if(diff < 0) {
+      return `<span class="neon-dot neon-yellow" title="Cutoff pass ho gaya"></span>`;
+    }
+  }
+  return `<span class="neon-dot neon-grey" title="Enroute"></span>`;
+}
+
 function renderTable() {
   const tbody = document.getElementById('tBody');
   tbody.innerHTML = '';
 
-  if(currentDayData.vehicles.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="12" class="empty">No active linehaul dispatches tracked.</td></tr>`;
+  let vehicles = currentDayData.vehicles || [];
+  
+  // Filter by active tab
+  if(activeTab === 'arrived') vehicles = vehicles.filter(v => v.status === 'Arrived');
+  else if(activeTab === 'departed') vehicles = vehicles.filter(v => v.status === 'Departed');
+  else if(activeTab === 'enroute') vehicles = vehicles.filter(v => v.status === 'Enroute');
+  else if(activeTab === 'late') vehicles = vehicles.filter(v => v.status === 'Departed' && v.dept && v.outCut && v.dept > v.outCut);
+
+  if(vehicles.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="13" class="empty">No active linehaul dispatches tracked.</td></tr>`;
     return;
   }
 
-  currentDayData.vehicles.forEach((v, idx) => {
+  vehicles.forEach((v, idx) => {
+    // find real index in unfiltered array
+    const realIdx = (currentDayData.vehicles || []).indexOf(v);
     let sClass = 's-enr';
     if(v.status === 'Arrived') sClass = 's-arr';
     if(v.status === 'Departed') sClass = 's-met';
@@ -645,12 +907,14 @@ function renderTable() {
       slaBadge = `<span class="sbadge s-arr"><div class="sdot"></div>ARRIVED</span>`;
     }
 
-    // Handle On-Call vs Scheduled Tags
     let typeTag = v.isOnCall ? `<span class="vtag-oncall">ON-CALL</span>` : `<span class="vtag-scheduled">SCH</span>`;
+    const neonDot = getNeonDot(v);
+    const dateBadge = v._date ? `<div style="font-size:9px;color:var(--mut);font-family:'Space Mono',monospace;">${v._date}</div>` : '';
 
     let tr = document.createElement('tr');
     tr.innerHTML = `
-      <td class="vid">${v.vnum || '---'} ${typeTag}</td>
+      <td style="text-align:center;padding:9px 5px;">${neonDot}</td>
+      <td class="vid">${v.vnum || '---'} ${typeTag}${dateBadge}</td>
       <td><span class="route-b">${v.route || '---'}</span></td>
       <td class="time-t">${v.dept || '---'}</td>
       <td class="time-t" style="color:var(--wrn)">${v.outCut || '---'}</td>
@@ -662,8 +926,8 @@ function renderTable() {
       <td class="time-t">${v.leftPkgs || 0}</td>
       <td><span class="sbadge ${sClass}">${v.status}</span></td>
       <td class="acts">
-        <button class="ibt" onclick="editVehicle(${idx})"><i class="ti ti-edit"></i></button>
-        <button class="ibt del" onclick="deleteVehicle(${idx})"><i class="ti ti-trash"></i></button>
+        <button class="ibt" onclick="editVehicle(${realIdx})"><i class="ti ti-edit"></i></button>
+        <button class="ibt del" onclick="deleteVehicle(${realIdx})"><i class="ti ti-trash"></i></button>
       </td>
     `;
     tbody.appendChild(tr);
@@ -843,8 +1107,63 @@ function closeModal() { document.getElementById('vModal').style.display = 'none'
 function openBulkModal() {
   document.getElementById('bulkModal').style.display = 'flex';
   document.getElementById('bulkDataInput').value = '';
+  document.getElementById('bulkCsvPreview').style.display = 'none';
+  document.getElementById('bulkCsvStatus').style.display = 'none';
+  switchBulkTab('text');
 }
 function closeBulkModal() { document.getElementById('bulkModal').style.display = 'none'; }
+
+function switchBulkTab(tab) {
+  document.getElementById('bulkPanelText').style.display = tab === 'text' ? 'block' : 'none';
+  document.getElementById('bulkPanelCsv').style.display = tab === 'csv' ? 'block' : 'none';
+  document.getElementById('bulkTabText').className = tab === 'text' ? 'btn btn-acc' : 'btn';
+  document.getElementById('bulkTabCsv').className = tab === 'csv' ? 'btn btn-acc' : 'btn';
+  document.getElementById('bulkTabText').style.fontSize = '11px';
+  document.getElementById('bulkTabText').style.padding = '5px 12px';
+  document.getElementById('bulkTabCsv').style.fontSize = '11px';
+  document.getElementById('bulkTabCsv').style.padding = '5px 12px';
+}
+
+function downloadBulkTemplate() {
+  const csv = 'Vehicle_Number,Route,Package_Count,OnCall_Y_N\nLHR-1122,LSC-KSC,1450,N\nMN-9988,LSC-ISB,850,Y\nKHI-5543,LSC-MUX,320,N\n';
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'Bulk_Vehicles_Template.csv';
+  a.click();
+  showToast('Template download ho raha hai!');
+}
+
+function handleBulkCsvDrop(event) {
+  event.preventDefault();
+  document.getElementById('bulkCsvDrop').classList.remove('dragover');
+  const file = event.dataTransfer.files[0];
+  if(file && file.name.endsWith('.csv')) handleBulkCsvFile(file);
+  else showToast('Sirf CSV file upload karein!');
+}
+
+function handleBulkCsvFile(file) {
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const text = e.target.result;
+    const lines = text.trim().split('\n');
+    // detect header row
+    const firstLine = lines[0].toLowerCase();
+    const startIdx = (firstLine.includes('vehicle') || firstLine.includes('route')) ? 1 : 0;
+    const dataLines = lines.slice(startIdx);
+    const preview = document.getElementById('bulkCsvPreview');
+    preview.textContent = dataLines.slice(0, 8).join('\n') + (dataLines.length > 8 ? `\n... (+${dataLines.length-8} more rows)` : '');
+    preview.style.display = 'block';
+    // store parsed in textarea for processing
+    document.getElementById('bulkDataInput').value = dataLines.join('\n');
+    const statusEl = document.getElementById('bulkCsvStatus');
+    statusEl.textContent = `✓ ${dataLines.length} rows loaded from ${file.name}`;
+    statusEl.style.display = 'block';
+    showToast(`${dataLines.length} rows CSV se load ho gaye!`);
+  };
+  reader.readAsText(file);
+}
 
 async function processBulkInsert() {
   const inputData = document.getElementById('bulkDataInput').value.trim();
@@ -887,7 +1206,8 @@ async function processBulkInsert() {
 
   if(loadedCount > 0) {
     currentDayData.globalCutoff = globalCutoffVal;
-    await window._fb.saveDay(selectedDate, currentDayData);
+    const saveDate = isRangeMode ? toDay() : selectedDate;
+    await window._fb.saveDay(saveDate, currentDayData);
     closeBulkModal();
     showToast(`${loadedCount} Fleet Records Linked Successfully!`);
   } else {
@@ -926,14 +1246,15 @@ async function saveVehicle() {
 
   closeModal();
   currentDayData.globalCutoff = globalCutoffVal;
-  await window._fb.saveDay(selectedDate, currentDayData);
+  if(!isRangeMode) await window._fb.saveDay(selectedDate, currentDayData);
+  else showToast('Range mode: changes saved to today only');
   showToast('Record Updated Securely!');
 }
 
 async function deleteVehicle(idx) {
   if(confirm('Purge this transaction row completely?')) {
     currentDayData.vehicles.splice(idx, 1);
-    await window._fb.saveDay(selectedDate, currentDayData);
+    if(!isRangeMode) await window._fb.saveDay(selectedDate, currentDayData);
     showToast('Record Dropped.');
   }
 }
@@ -955,7 +1276,7 @@ async function addCity() {
   document.getElementById('ncQty').value = '';
   toggleAddCity();
   
-  await window._fb.saveDay(selectedDate, currentDayData);
+  if(!isRangeMode) await window._fb.saveDay(selectedDate, currentDayData);
 }
 
 async function updateLeftoverQty(city, amt) {
@@ -1006,45 +1327,58 @@ function populateRouteDropdowns() {
   });
 }
 
-// CONVERTED SEPARATE PILLS INTO CLEAN DROPDOWN SYNC LOOP
-async function refreshSavedDateDropdown() {
-  const dropdown = document.getElementById('savedDatesDropdown');
-  // clear keeping first option
-  dropdown.innerHTML = '<option value="">-- Select History Date --</option>';
-  
-  let dates = await window._fb.listDates();
-  dates.forEach(d => {
-    let opt = document.createElement('option');
-    opt.value = d;
-    opt.textContent = d;
-    if(d === selectedDate) {
-      opt.selected = true;
-    }
-    dropdown.appendChild(opt);
-  });
+// (date range mode replaces old saved dates dropdown)
+
+// SLA CSV Upload
+function downloadSlaTemplate() {
+  const csv = 'Route,Cutoff_Time\nLSC-ISB,23:00\nLSC-KSC,21:30\nLSC-MUX,00:15\n';
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'SLA_Template.csv';
+  a.click();
+  showToast('SLA Template download ho raha hai!');
 }
 
-// Dropdown Change Logic
-document.getElementById('savedDatesDropdown').addEventListener('change', function() {
-  if(!this.value) return;
-  window._fb.offDayChange(selectedDate);
-  selectedDate = this.value;
-  document.getElementById('datePicker').value = selectedDate;
-  setupRealtimeSync(selectedDate);
-});
-
-// Manual Input Date Picker Logic
-document.getElementById('datePicker').addEventListener('change', function() {
-  window._fb.offDayChange(selectedDate);
-  selectedDate = this.value;
-  setupRealtimeSync(selectedDate);
-  refreshSavedDateDropdown();
-});
+async function handleSlaCsvUpload(input) {
+  const file = input.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = async function(e) {
+    const text = e.target.result;
+    const lines = text.trim().split('\n');
+    const firstLine = lines[0].toLowerCase();
+    const startIdx = (firstLine.includes('route') || firstLine.includes('cutoff')) ? 1 : 0;
+    let added = 0;
+    lines.slice(startIdx).forEach(line => {
+      const tokens = line.split(',');
+      const route = tokens[0] ? tokens[0].trim().toUpperCase() : '';
+      const cutoff = tokens[1] ? tokens[1].trim() : '';
+      if(route && cutoff && /^\d{2}:\d{2}$/.test(cutoff)) {
+        if(!slas.find(s => s.route === route)) {
+          slas.push({ route, cutoff });
+          added++;
+        }
+      }
+    });
+    if(added > 0) {
+      await window._fb.saveSlas(slas);
+      populateRouteDropdowns();
+      renderSlaRows();
+      renderSlaQuick();
+      showToast(`${added} SLA routes import ho gaye!`);
+    } else {
+      showToast('Koi naya SLA nahi mila (duplicates skip)');
+    }
+    input.value = '';
+  };
+  reader.readAsText(file);
+}
 
 document.getElementById('globalCutoff').addEventListener('change', async function() {
   globalCutoffVal = this.value;
   currentDayData.globalCutoff = globalCutoffVal;
-  await window._fb.saveDay(selectedDate, currentDayData);
+  if(!isRangeMode) await window._fb.saveDay(selectedDate, currentDayData);
 });
 
 function toggleExport() {
@@ -1219,6 +1553,7 @@ setInterval(() => {
 }, 1000);
 
 setInterval(() => { renderTicker(); renderSlaQuick(); }, 60000);
+setInterval(() => { if(!isRangeMode) renderTable(); }, 30000); // refresh neon lights every 30s
 
 document.addEventListener('fb-ready', initApp);
 if(window._fbReady) initApp();
