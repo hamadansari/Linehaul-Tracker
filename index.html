@@ -65,7 +65,8 @@
     },
     offFmDayChange(date) {
       db.ref(`linehaul/fm/${date}`).off();
-    }
+    },
+    onDayChange(date, cb) {
       const ref = db.ref(`linehaul/days/${date}`);
       ref.on('value', snap => cb(snap.exists() ? snap.val() : null));
       return ref;
@@ -1846,24 +1847,34 @@ document.addEventListener('click', function(e) {
 });
 
 function switchPage(page) {
+  // Close both dropdowns
   document.getElementById('pageSwitchDD').classList.remove('open');
+  const routeDD = document.getElementById('routePageSwitchDD');
+  if(routeDD) routeDD.classList.remove('open');
+
   const lscPage = document.getElementById('appWrap');
   const routePage = document.getElementById('routePage');
   const label = document.getElementById('pageLabel');
-  const links = document.querySelectorAll('.page-switch-dd a');
+
+  // Update active-page on LSC header links
+  document.querySelectorAll('#pageSwitchDD a').forEach((a, i) => {
+    a.classList.toggle('active-page', i === (page === 'lsc' ? 0 : 1));
+  });
+  // Update active-page on Route header links
+  document.querySelectorAll('#routePageSwitchDD a').forEach((a, i) => {
+    a.classList.toggle('active-page', i === (page === 'lsc' ? 0 : 1));
+  });
 
   if(page === 'lsc') {
     lscPage.style.display = 'block';
     routePage.style.display = 'none';
-    label.textContent = 'LSC';
-    links[0].classList.add('active-page');
-    links[1].classList.remove('active-page');
+    if(label) label.textContent = 'LSC';
   } else {
     lscPage.style.display = 'none';
     routePage.style.display = 'block';
-    label.textContent = 'Route';
-    links[1].classList.add('active-page');
-    links[0].classList.remove('active-page');
+    // Sync cutoff from LSC input into FM ring
+    const cutoffEl = document.getElementById('globalCutoff');
+    if(cutoffEl) globalCutoffVal = cutoffEl.value || globalCutoffVal;
     initFmPage();
   }
 }
@@ -1908,25 +1919,39 @@ function updateFmPickupOptions() {
   });
 }
 
+let fmCutoffInterval = null;
+
 async function initFmPage() {
   if(!fmInitialized) {
     fmSelectedDate = toDay();
     updateFmPickupOptions();
     fmInitialized = true;
+    // Start cutoff ring interval only once
+    if(fmCutoffInterval) clearInterval(fmCutoffInterval);
+    fmCutoffInterval = setInterval(updateFmCutoffRing, 10000);
   }
   setupFmRealtimeSync(fmSelectedDate);
   renderStationGrid();
   updateFmCutoffRing();
-  setInterval(updateFmCutoffRing, 30000);
+}
+
+function setFmSyncBadge(state, text) {
+  const badge = document.getElementById('fmSyncBadge');
+  const txt = document.getElementById('fmSyncText');
+  if(!badge || !txt) return;
+  badge.className = `sync-badge ${state}`;
+  txt.textContent = text;
 }
 
 function setupFmRealtimeSync(date) {
+  setFmSyncBadge('syncing', 'Syncing...');
   window._fb.offFmDayChange(date);
   window._fb.onFmDayChange(date, (data) => {
     fmCurrentData = data || { vehicles: [] };
     if(!fmCurrentData.vehicles) fmCurrentData.vehicles = [];
     renderFmDashboard();
     document.getElementById('fmLastUpdate').textContent = `Last updated: ${new Date().toLocaleTimeString('en-PK')}`;
+    setFmSyncBadge('synced', 'Live Sync Active');
   });
 }
 
@@ -2135,23 +2160,28 @@ function renderStationGrid() {
 }
 
 function updateFmCutoffRing() {
+  const displayEl = document.getElementById('fmCutoffDisplay');
+  const fillEl = document.getElementById('fmProgressFill');
+  const tlEl = document.getElementById('fmTimeLeft');
+  if(!displayEl || !fillEl || !tlEl) return;
+
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; };
   const cutoffMin = toMin(globalCutoffVal);
-  document.getElementById('fmCutoffDisplay').textContent = globalCutoffVal;
+
+  displayEl.textContent = globalCutoffVal || '--:--';
   if(!cutoffMin) return;
+
   const diff = cutoffMin - nowMin;
-  const totalWindow = 480; // 8 hour window
+  const totalWindow = 480;
   const elapsed = Math.min(totalWindow - diff, totalWindow);
   const pct = Math.max(0, Math.min(100, (elapsed / totalWindow) * 100));
-  const fill = document.getElementById('fmProgressFill');
-  fill.style.width = pct + '%';
-  fill.className = 'progress-fill' + (diff < 60 ? ' danger' : '');
-  const tl = document.getElementById('fmTimeLeft');
-  if(diff < 0) { tl.textContent = 'CUTOFF PASSED'; tl.style.color = 'var(--dng)'; }
-  else if(diff < 60) { tl.textContent = `${diff}m left`; tl.style.color = 'var(--dng)'; }
-  else { tl.textContent = `${Math.floor(diff/60)}h ${diff%60}m left`; tl.style.color = 'var(--mut)'; }
+  fillEl.style.width = pct + '%';
+  fillEl.className = 'progress-fill' + (diff < 60 ? ' danger' : '');
+  if(diff < 0) { tlEl.textContent = 'PASSED'; tlEl.style.color = 'var(--dng)'; }
+  else if(diff < 60) { tlEl.textContent = `${diff}m`; tlEl.style.color = 'var(--dng)'; }
+  else { tlEl.textContent = `${Math.floor(diff/60)}h ${diff%60}m`; tlEl.style.color = 'var(--mut)'; }
 }
 
 // FM Modal
