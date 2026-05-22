@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -50,7 +51,21 @@
       const snap = await db.ref(`linehaul/routeMap`).once('value');
       return snap.exists() ? snap.val() : [];
     },
-    onDayChange(date, cb) {
+    async saveFmDay(date, data) {
+      return db.ref(`linehaul/fm/${date}`).set(data);
+    },
+    async loadFmDay(date) {
+      const snap = await db.ref(`linehaul/fm/${date}`).once('value');
+      return snap.exists() ? snap.val() : { vehicles: [] };
+    },
+    onFmDayChange(date, cb) {
+      const ref = db.ref(`linehaul/fm/${date}`);
+      ref.on('value', snap => cb(snap.exists() ? snap.val() : null));
+      return ref;
+    },
+    offFmDayChange(date) {
+      db.ref(`linehaul/fm/${date}`).off();
+    }
       const ref = db.ref(`linehaul/days/${date}`);
       ref.on('value', snap => cb(snap.exists() ? snap.val() : null));
       return ref;
@@ -229,6 +244,67 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 
 @media(max-width:900px){.grid2{grid-template-columns:1fr}}
 
+/* PAGE SWITCHER */
+.page-switcher{position:relative;display:inline-flex;align-items:center;}
+.page-switch-btn{background:rgba(240,165,0,.12);border:1px solid rgba(240,165,0,.4);color:var(--acc);border-radius:8px;padding:6px 12px;cursor:pointer;font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;display:flex;align-items:center;gap:6px;transition:all .15s;}
+.page-switch-btn:hover{background:rgba(240,165,0,.22);}
+.page-switch-dd{position:absolute;top:calc(100% + 6px);right:0;background:var(--card);border:1px solid var(--border);border-radius:10px;overflow:hidden;z-index:200;min-width:160px;box-shadow:0 8px 24px rgba(0,0,0,.6);display:none;}
+.page-switch-dd.open{display:block;}
+.page-switch-dd a{display:flex;align-items:center;gap:8px;padding:10px 14px;color:var(--text);text-decoration:none;font-size:13px;font-weight:600;font-family:'Oswald',sans-serif;border-bottom:1px solid var(--border);transition:background .12s;cursor:pointer;}
+.page-switch-dd a:last-child{border-bottom:none;}
+.page-switch-dd a:hover{background:var(--hi);}
+.page-switch-dd a.active-page{color:var(--acc);background:rgba(240,165,0,.08);}
+
+/* FIRST MILE PAGE */
+#routePage{display:none;}
+.fm-header{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px;}
+.fm-title{font-size:18px;font-weight:700;letter-spacing:2px;color:var(--acc);display:flex;align-items:center;gap:10px;}
+.fm-stats{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin-bottom:14px;}
+.fm-stat{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:12px;border-top:2.5px solid transparent;}
+.fm-panel{background:var(--card);border:1px solid var(--border);border-radius:12px;overflow:hidden;margin-bottom:14px;}
+.fm-panel-hdr{padding:11px 15px;background:var(--surface);border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.fm-panel-title{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--acc);}
+.fm-source-tabs{display:flex;gap:0;border-bottom:2px solid var(--border);padding:0 15px;background:var(--surface);}
+.fm-source-tab{padding:9px 16px;font-size:11px;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-2px;transition:all .15s;color:var(--mut);font-family:'Oswald',sans-serif;display:flex;align-items:center;gap:6px;}
+.fm-source-tab:hover{color:var(--text);}
+.fm-source-tab.active{color:var(--acc);border-bottom-color:var(--acc);}
+.fm-source-tab .tab-count{background:var(--hi);border:1px solid var(--border);border-radius:10px;padding:1px 7px;font-size:9px;font-family:'Space Mono',monospace;min-width:20px;text-align:center;}
+.fm-source-tab.active .tab-count{background:rgba(240,165,0,.15);border-color:rgba(240,165,0,.4);color:var(--acc);}
+.source-badge-hub{background:rgba(0,201,167,.12);color:var(--acc2);border:1px solid rgba(0,201,167,.3);padding:2px 7px;border-radius:4px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700;}
+.source-badge-3pv{background:rgba(240,165,0,.12);color:var(--acc);border:1px solid rgba(240,165,0,.3);padding:2px 7px;border-radius:4px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700;}
+.source-badge-hybrid{background:rgba(155,89,182,.15);color:#a67fd6;border:1px solid rgba(155,89,182,.3);padding:2px 7px;border-radius:4px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700;}
+.eta-ok{color:var(--ok);}
+.eta-warn{color:var(--wrn);}
+.eta-late{color:var(--dng);}
+.eta-bar{height:4px;background:var(--border);border-radius:2px;margin-top:4px;overflow:hidden;width:80px;}
+.eta-bar-fill{height:100%;border-radius:2px;transition:width .4s;}
+.cutoff-impact{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:10px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700;}
+.ci-safe{background:rgba(39,174,96,.12);color:var(--ok);border:1px solid rgba(39,174,96,.3);}
+.ci-risk{background:rgba(231,76,60,.12);color:var(--dng);border:1px solid rgba(231,76,60,.3);}
+.ci-warn{background:rgba(230,126,34,.1);color:var(--wrn);border:1px solid rgba(230,126,34,.3);}
+.station-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px;padding:12px;}
+.station-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;position:relative;overflow:hidden;}
+.station-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--border);}
+.station-card.sc-active::before{background:var(--ok);}
+.station-card.sc-enroute::before{background:var(--acc);}
+.station-card.sc-pending::before{background:var(--mut);}
+.station-name{font-size:12px;font-weight:700;color:var(--text);margin-bottom:6px;font-family:'Space Mono',monospace;}
+.station-meta{font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;display:flex;flex-direction:column;gap:3px;}
+.fm-cutoff-ring{display:flex;align-items:center;gap:8px;background:rgba(240,165,0,.07);border:1px solid rgba(240,165,0,.2);border-radius:8px;padding:8px 14px;font-family:'Space Mono',monospace;font-size:11px;color:var(--acc);}
+.progress-track{height:8px;background:var(--border);border-radius:4px;flex:1;overflow:hidden;}
+.progress-fill{height:100%;border-radius:4px;transition:width 1s;background:linear-gradient(90deg,var(--ok),var(--acc));}
+.progress-fill.danger{background:linear-gradient(90deg,var(--wrn),var(--dng));}
+
+/* FM Table */
+.fm-tbl-wrap{overflow-x:auto;}
+.fm-table{width:100%;border-collapse:collapse;font-size:11px;}
+.fm-table thead th{background:var(--surface);padding:7px 10px;text-align:left;font-size:9px;letter-spacing:1.5px;color:var(--mut);font-family:'Space Mono',monospace;text-transform:uppercase;border-bottom:1px solid var(--border);white-space:nowrap;}
+.fm-table tbody tr{border-bottom:1px solid rgba(28,35,56,.7);transition:background .12s;}
+.fm-table tbody tr:hover{background:var(--hi);}
+.fm-table td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
+@keyframes blinkOrange{0%,100%{box-shadow:0 0 6px 2px rgba(240,165,0,.9);}50%{box-shadow:0 0 2px 1px rgba(240,165,0,.2);}}
+.neon-orange{background:var(--acc);animation:blinkOrange 1.5s infinite;}
+
 /* DATE RANGE */
 .date-range-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
 .date-range-sep{color:var(--mut);font-family:'Space Mono',monospace;font-size:11px;}
@@ -311,6 +387,17 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
     <button class="btn btn-map" onclick="openRouteMapModal()"><i class="ti ti-map-pin" style="margin-right:4px"></i>Route → City</button>
     <div class="live"><div class="dot"></div>LIVE</div>
     <div id="clock">--:--:--</div>
+    <div class="page-switcher" id="pageSwitcherWrap">
+      <button class="page-switch-btn" onclick="togglePageDD()">
+        <i class="ti ti-layout-dashboard" style="font-size:13px"></i>
+        <span id="pageLabel">LSC</span>
+        <i class="ti ti-chevron-down" style="font-size:11px"></i>
+      </button>
+      <div class="page-switch-dd" id="pageSwitchDD">
+        <a class="active-page" onclick="switchPage('lsc')"><i class="ti ti-layout-dashboard" style="font-size:13px;color:var(--acc)"></i> LSC</a>
+        <a onclick="switchPage('route')"><i class="ti ti-truck-delivery" style="font-size:13px;color:var(--acc2)"></i> Route</a>
+      </div>
+    </div>
   </div>
 </header>
 
@@ -582,6 +669,190 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 </div>
 
 <div class="toast-area" id="toastArea"></div>
+
+<!-- ===================== ROUTE PAGE ===================== -->
+<div id="routePage" style="display:none;">
+
+<!-- Route Page Header (same style as main header) -->
+<header class="hdr">
+  <div class="logo">
+    <div class="logo-box" style="background:var(--acc2)">🚚</div>
+    <div>
+      <div class="logo-title" style="color:var(--acc2)">FIRST MILE ROUTE</div>
+      <div class="logo-sub">VEHICLE TRACKING SYSTEM</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <!-- Cutoff Ring inline in header -->
+    <div class="fm-cutoff-ring" id="fmCutoffRing" style="padding:4px 10px;">
+      <i class="ti ti-clock-countdown" style="font-size:13px"></i>
+      <span style="font-size:11px;">Cutoff:</span>
+      <strong id="fmCutoffDisplay" style="font-size:12px;">--:--</strong>
+      <div class="progress-track" style="width:90px">
+        <div class="progress-fill" id="fmProgressFill" style="width:0%"></div>
+      </div>
+      <span id="fmTimeLeft" style="font-size:10px;color:var(--mut)">--m</span>
+    </div>
+    <div id="fmSyncBadge" class="sync-badge">
+      <i class="ti ti-cloud" style="font-size:12px"></i>
+      <span id="fmSyncText">Syncing...</span>
+    </div>
+    <div class="live"><div class="dot"></div>LIVE</div>
+    <!-- Page Switcher on Route page -->
+    <div class="page-switcher" id="routePageSwitcherWrap">
+      <button class="page-switch-btn" onclick="toggleRoutePageDD()" style="background:rgba(0,201,167,.12);border-color:rgba(0,201,167,.4);color:var(--acc2);">
+        <i class="ti ti-truck-delivery" style="font-size:13px"></i>
+        <span>Route</span>
+        <i class="ti ti-chevron-down" style="font-size:11px"></i>
+      </button>
+      <div class="page-switch-dd" id="routePageSwitchDD">
+        <a onclick="switchPage('lsc')"><i class="ti ti-layout-dashboard" style="font-size:13px;color:var(--acc)"></i> LSC</a>
+        <a class="active-page" onclick="switchPage('route')"><i class="ti ti-truck-delivery" style="font-size:13px;color:var(--acc2)"></i> Route</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+
+  <!-- FM Sub-header: stats + action buttons -->
+  <div class="fm-header">
+    <div class="fm-title">
+      <i class="ti ti-route" style="color:var(--acc2);font-size:20px"></i>
+      LAHORE FIRST MILE TRACKER
+      <span style="font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;font-weight:400;letter-spacing:1px;border:1px solid var(--border);padding:2px 8px;border-radius:10px;">LSC HUB</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <button class="btn btn-acc" onclick="openFmModal()"><i class="ti ti-plus"></i> Add Vehicle</button>
+      <button class="btn" onclick="exportFmCSV()"><i class="ti ti-download"></i> Export CSV</button>
+    </div>
+  </div>
+
+  <!-- FM Stats -->
+  <div class="fm-stats">
+    <div class="fm-stat" style="border-top-color:var(--acc)"><div class="stat-lbl">Total FM Vehicles</div><div class="stat-val" id="fms0" style="color:var(--acc)">0</div><div class="stat-sub">Dispatched</div></div>
+    <div class="fm-stat" style="border-top-color:var(--ok)"><div class="stat-lbl">Arrived at LSC</div><div class="stat-val" id="fms1" style="color:var(--ok)">0</div><div class="stat-sub">Ready to process</div></div>
+    <div class="fm-stat" style="border-top-color:var(--acc2)"><div class="stat-lbl">Enroute</div><div class="stat-val" id="fms2" style="color:var(--acc2)">0</div><div class="stat-sub">In transit</div></div>
+    <div class="fm-stat" style="border-top-color:var(--wrn)"><div class="stat-lbl">Total Packages</div><div class="stat-val" id="fms3" style="color:var(--wrn)">0</div><div class="stat-sub">Expected at hub</div></div>
+    <div class="fm-stat" style="border-top-color:var(--dng)"><div class="stat-lbl">At Risk</div><div class="stat-val" id="fms4" style="color:var(--dng)">0</div><div class="stat-sub">May miss cutoff</div></div>
+  </div>
+
+  <!-- Source Tabs + Table -->
+  <div class="fm-panel">
+    <div class="fm-panel-hdr">
+      <span class="fm-panel-title"><i class="ti ti-route" style="vertical-align:-2px;margin-right:5px"></i>Live Vehicle Tracking</span>
+      <div style="font-family:'Space Mono',monospace;font-size:10px;color:var(--mut)" id="fmLastUpdate">Last updated: --</div>
+    </div>
+    <div class="fm-source-tabs">
+      <div class="fm-source-tab active" data-fmtab="all" onclick="switchFmTab('all')">All <span class="tab-count" id="fmcnt-all">0</span></div>
+      <div class="fm-source-tab" data-fmtab="station" onclick="switchFmTab('station')"><span style="color:var(--acc2)">●</span> Stations <span class="tab-count" id="fmcnt-station">0</span></div>
+      <div class="fm-source-tab" data-fmtab="hybrid" onclick="switchFmTab('hybrid')"><span style="color:#a67fd6">●</span> Hybrid Hubs <span class="tab-count" id="fmcnt-hybrid">0</span></div>
+      <div class="fm-source-tab" data-fmtab="3pv" onclick="switchFmTab('3pv')"><span style="color:var(--acc)">●</span> 3PV Sellers <span class="tab-count" id="fmcnt-3pv">0</span></div>
+      <div class="fm-source-tab" data-fmtab="arrived" onclick="switchFmTab('arrived')"><span style="color:var(--ok)">●</span> Arrived <span class="tab-count" id="fmcnt-arrived">0</span></div>
+    </div>
+    <div class="fm-tbl-wrap">
+      <table class="fm-table">
+        <thead>
+          <tr>
+            <th style="width:24px"></th>
+            <th>Vehicle #</th>
+            <th>Source Type</th>
+            <th>Pickup Point</th>
+            <th>Driver</th>
+            <th>Packages</th>
+            <th>Dispatch Time</th>
+            <th>ETA to LSC</th>
+            <th>Arrived at LSC</th>
+            <th>Transit Time</th>
+            <th>Status</th>
+            <th>Cutoff Impact</th>
+            <th>Remarks</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="fmTbody">
+          <tr><td colspan="14" class="empty">Koi FM vehicle track nahi — "Add Vehicle" se shuru karein</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Station / Hub Overview Cards -->
+  <div class="fm-panel">
+    <div class="fm-panel-hdr">
+      <span class="fm-panel-title"><i class="ti ti-map-pins" style="vertical-align:-2px;margin-right:5px"></i>Lahore Stations &amp; Hybrid Hubs Overview</span>
+      <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--mut)">10 Stations + Hybrid Hubs</span>
+    </div>
+    <div class="station-grid" id="fmStationGrid"></div>
+  </div>
+
+</div>
+</div>
+
+<!-- FM Add/Edit Vehicle Modal -->
+<div class="overlay" id="fmModal" style="display:none">
+  <div class="modal wide">
+    <div class="modal-hdr">
+      <span class="modal-title" style="color:var(--acc2)" id="fmModalTitle"><i class="ti ti-truck-delivery"></i> Add FM Vehicle</span>
+      <button class="ibt" onclick="closeFmModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="fmEditIndex" value="-1">
+      <div class="frow">
+        <div class="field"><label>Vehicle Number</label><input type="text" id="fmVnum" placeholder="e.g. LHR-FM-001"></div>
+        <div class="field"><label>Driver Name</label><input type="text" id="fmDriver" placeholder="Driver ka naam"></div>
+      </div>
+      <div class="frow">
+        <div class="field">
+          <label>Source Type</label>
+          <select id="fmSourceType" onchange="updateFmPickupOptions()">
+            <option value="station">📍 Station (Lahore)</option>
+            <option value="hybrid">🔀 Hybrid Hub</option>
+            <option value="3pv">🏪 3PV Seller</option>
+          </select>
+        </div>
+        <div class="field">
+          <label>Pickup Point</label>
+          <select id="fmPickupPoint"></select>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="field"><label>Package Count</label><input type="number" id="fmPkgs" value="0" min="0"></div>
+        <div class="field"><label>Dispatch Time</label><input type="time" id="fmDispatch"></div>
+      </div>
+      <div class="frow">
+        <div class="field"><label>ETA to LSC</label><input type="time" id="fmEta"></div>
+        <div class="field">
+          <label>Status</label>
+          <select id="fmStatus">
+            <option value="Dispatched">Dispatched</option>
+            <option value="Enroute">Enroute</option>
+            <option value="Arrived">Arrived at LSC</option>
+            <option value="Delayed">Delayed</option>
+          </select>
+        </div>
+      </div>
+      <div class="frow">
+        <div class="field">
+          <label>Arrived at LSC <span style="font-size:9px;color:var(--acc2);font-family:'Space Mono',monospace;">(Actual Arrival Time)</span></label>
+          <input type="time" id="fmArrivalTime" placeholder="--:--">
+        </div>
+        <div class="field" style="justify-content:center;padding-top:12px;">
+          <div id="fmTransitPreview" style="background:rgba(0,201,167,.08);border:1px solid rgba(0,201,167,.25);border-radius:8px;padding:8px 12px;font-family:'Space Mono',monospace;font-size:11px;text-align:center;display:none;">
+            <div style="font-size:9px;color:var(--mut);letter-spacing:1px;margin-bottom:3px;">TRANSIT TIME</div>
+            <div id="fmTransitCalc" style="font-size:18px;font-weight:700;color:var(--acc2)">--</div>
+            <div id="fmTransitNote" style="font-size:9px;color:var(--mut);margin-top:2px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label>Remarks</label><input type="text" id="fmRemarks" placeholder="Koi notes ya issues..."></div>
+    </div>
+    <div class="modal-ft">
+      <button class="btn" onclick="closeFmModal()">Cancel</button>
+      <button class="btn btn-acc" onclick="saveFmVehicle()">Save FM Record</button>
+    </div>
+  </div>
+</div>
 
 <div class="overlay" id="routeMapModal" style="display:none">
   <div class="modal wide">
@@ -1557,6 +1828,451 @@ setInterval(() => { if(!isRangeMode) renderTable(); }, 30000); // refresh neon l
 
 document.addEventListener('fb-ready', initApp);
 if(window._fbReady) initApp();
+
+// ============================================================
+//  PAGE SWITCHER
+// ============================================================
+function togglePageDD() {
+  document.getElementById('pageSwitchDD').classList.toggle('open');
+}
+function toggleRoutePageDD() {
+  document.getElementById('routePageSwitchDD').classList.toggle('open');
+}
+document.addEventListener('click', function(e) {
+  const lscWrap = document.getElementById('pageSwitcherWrap');
+  const routeWrap = document.getElementById('routePageSwitcherWrap');
+  if(lscWrap && !lscWrap.contains(e.target)) document.getElementById('pageSwitchDD').classList.remove('open');
+  if(routeWrap && !routeWrap.contains(e.target)) document.getElementById('routePageSwitchDD').classList.remove('open');
+});
+
+function switchPage(page) {
+  document.getElementById('pageSwitchDD').classList.remove('open');
+  const lscPage = document.getElementById('appWrap');
+  const routePage = document.getElementById('routePage');
+  const label = document.getElementById('pageLabel');
+  const links = document.querySelectorAll('.page-switch-dd a');
+
+  if(page === 'lsc') {
+    lscPage.style.display = 'block';
+    routePage.style.display = 'none';
+    label.textContent = 'LSC';
+    links[0].classList.add('active-page');
+    links[1].classList.remove('active-page');
+  } else {
+    lscPage.style.display = 'none';
+    routePage.style.display = 'block';
+    label.textContent = 'Route';
+    links[1].classList.add('active-page');
+    links[0].classList.remove('active-page');
+    initFmPage();
+  }
+}
+
+// ============================================================
+//  FIRST MILE DATA & CONSTANTS
+// ============================================================
+const FM_STATIONS = [
+  'DHA Station', 'Gulberg Station', 'Johar Town Station', 'Model Town Station',
+  'Bahria Town Station', 'Cantt Station', 'Iqbal Town Station', 'Faisal Town Station',
+  'Wapda Town Station', 'Township Station'
+];
+const FM_HYBRID_HUBS = [
+  'Shahdara Hybrid Hub', 'Raiwind Hybrid Hub', 'Manga Mandi Hybrid Hub',
+  'Sundar Hybrid Hub', 'Kahna Hybrid Hub'
+];
+const FM_3PV_SELLERS = [
+  'Seller – Gulberg', 'Seller – DHA Phase 5', 'Seller – Johar Town',
+  'Seller – Model Town', 'Seller – Garden Town', 'Seller – Gulshan Ravi',
+  'Seller – Samanabad', 'Seller – Faisalabad Road', 'Custom Location'
+];
+
+let fmCurrentData = { vehicles: [] };
+let fmSelectedDate = '';
+let fmActiveTab = 'all';
+let fmInitialized = false;
+
+function getFmPickupOptions(type) {
+  if(type === 'station') return FM_STATIONS;
+  if(type === 'hybrid') return FM_HYBRID_HUBS;
+  return FM_3PV_SELLERS;
+}
+
+function updateFmPickupOptions() {
+  const type = document.getElementById('fmSourceType').value;
+  const sel = document.getElementById('fmPickupPoint');
+  sel.innerHTML = '';
+  getFmPickupOptions(type).forEach(opt => {
+    const o = document.createElement('option');
+    o.value = opt; o.textContent = opt;
+    sel.appendChild(o);
+  });
+}
+
+async function initFmPage() {
+  if(!fmInitialized) {
+    fmSelectedDate = toDay();
+    updateFmPickupOptions();
+    fmInitialized = true;
+  }
+  setupFmRealtimeSync(fmSelectedDate);
+  renderStationGrid();
+  updateFmCutoffRing();
+  setInterval(updateFmCutoffRing, 30000);
+}
+
+function setupFmRealtimeSync(date) {
+  window._fb.offFmDayChange(date);
+  window._fb.onFmDayChange(date, (data) => {
+    fmCurrentData = data || { vehicles: [] };
+    if(!fmCurrentData.vehicles) fmCurrentData.vehicles = [];
+    renderFmDashboard();
+    document.getElementById('fmLastUpdate').textContent = `Last updated: ${new Date().toLocaleTimeString('en-PK')}`;
+  });
+}
+
+function renderFmDashboard() {
+  renderFmStats();
+  renderFmTable();
+  renderFmTabCounts();
+  renderStationGrid();
+}
+
+function renderFmStats() {
+  const vs = fmCurrentData.vehicles || [];
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; };
+  const cutoffMin = toMin(globalCutoffVal);
+
+  const arrived = vs.filter(v => v.status === 'Arrived').length;
+  const enroute = vs.filter(v => v.status === 'Enroute' || v.status === 'Dispatched').length;
+  const totalPkgs = vs.reduce((s, v) => s + (parseInt(v.pkgs) || 0), 0);
+  const atRisk = vs.filter(v => {
+    if(v.status === 'Arrived') return false;
+    const eta = toMin(v.eta);
+    return eta && cutoffMin && eta >= cutoffMin - 15;
+  }).length;
+
+  document.getElementById('fms0').textContent = vs.length;
+  document.getElementById('fms1').textContent = arrived;
+  document.getElementById('fms2').textContent = enroute;
+  document.getElementById('fms3').textContent = totalPkgs.toLocaleString();
+  document.getElementById('fms4').textContent = atRisk;
+}
+
+function getFmNeonDot(v) {
+  if(v.status === 'Arrived') return `<span class="neon-dot neon-green" title="Arrived at LSC"></span>`;
+  if(v.status === 'Delayed') return `<span class="neon-dot neon-red" title="Delayed"></span>`;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; };
+  const etaMin = toMin(v.eta);
+  const cutoffMin = toMin(globalCutoffVal);
+  if(etaMin && cutoffMin) {
+    if(etaMin >= cutoffMin) return `<span class="neon-dot neon-red" title="Will miss cutoff"></span>`;
+    if(etaMin >= cutoffMin - 20) return `<span class="neon-dot neon-yellow" title="Tight — close to cutoff"></span>`;
+  }
+  return `<span class="neon-dot neon-orange" title="Enroute"></span>`;
+}
+
+function getFmCutoffImpact(v) {
+  if(v.status === 'Arrived') return `<span class="cutoff-impact ci-safe">✓ SAFE</span>`;
+  if(v.status === 'Delayed') return `<span class="cutoff-impact ci-risk">⚠ DELAYED</span>`;
+  const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; };
+  const etaMin = toMin(v.eta);
+  const cutoffMin = toMin(globalCutoffVal);
+  if(!etaMin || !cutoffMin) return `<span class="cutoff-impact ci-warn">— UNKNOWN</span>`;
+  const diff = cutoffMin - etaMin;
+  if(diff < 0) return `<span class="cutoff-impact ci-risk">✗ MISS ${Math.abs(diff)}m late</span>`;
+  if(diff < 20) return `<span class="cutoff-impact ci-warn">⚠ TIGHT ${diff}m buffer</span>`;
+  return `<span class="cutoff-impact ci-safe">✓ ${diff}m buffer</span>`;
+}
+
+function getSourceBadge(type) {
+  if(type === 'station') return `<span class="source-badge-hub">STATION</span>`;
+  if(type === 'hybrid') return `<span class="source-badge-hybrid">HYBRID HUB</span>`;
+  return `<span class="source-badge-3pv">3PV SELLER</span>`;
+}
+
+// Transit time helpers
+function calcTransitMins(dispatch, arrival) {
+  if(!dispatch || !arrival) return null;
+  const toMin = t => { const [h,m] = t.split(':').map(Number); return h*60+m; };
+  let diff = toMin(arrival) - toMin(dispatch);
+  if(diff < 0) diff += 1440; // overnight crossing
+  return diff;
+}
+
+function calcTransitHtml(dispatch, arrival) {
+  const mins = calcTransitMins(dispatch, arrival);
+  if(mins === null) return `<span style="color:var(--mut);font-family:'Space Mono',monospace;font-size:10px;">—</span>`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const label = h > 0 ? `${h}h ${m}m` : `${m}m`;
+  let col = 'var(--ok)';
+  let icon = '✓';
+  if(mins > 90) { col = 'var(--dng)'; icon = '⚠'; }
+  else if(mins > 60) { col = 'var(--wrn)'; icon = '~'; }
+  return `<div style="display:flex;flex-direction:column;align-items:center;gap:2px;">
+    <span style="font-family:'Space Mono',monospace;font-size:12px;font-weight:700;color:${col}">${icon} ${label}</span>
+    <span style="font-size:9px;color:var(--mut);font-family:'Space Mono',monospace;">${dispatch} → ${arrival}</span>
+  </div>`;
+}
+
+function renderFmTable() {
+  const tbody = document.getElementById('fmTbody');
+  let vs = fmCurrentData.vehicles || [];
+
+  if(fmActiveTab === 'station') vs = vs.filter(v => v.sourceType === 'station');
+  else if(fmActiveTab === 'hybrid') vs = vs.filter(v => v.sourceType === 'hybrid');
+  else if(fmActiveTab === '3pv') vs = vs.filter(v => v.sourceType === '3pv');
+  else if(fmActiveTab === 'arrived') vs = vs.filter(v => v.status === 'Arrived');
+
+  if(!vs.length) {
+    tbody.innerHTML = `<tr><td colspan="14" class="empty">Koi vehicle iss category mein nahi.</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = vs.map((v) => {
+    const realIdx = (fmCurrentData.vehicles || []).indexOf(v);
+    const dot = getFmNeonDot(v);
+    const ci = getFmCutoffImpact(v);
+    const sb = getSourceBadge(v.sourceType);
+
+    let statusBadge = '';
+    if(v.status === 'Arrived') statusBadge = `<span class="sbadge s-arr"><div class="sdot"></div>ARRIVED</span>`;
+    else if(v.status === 'Delayed') statusBadge = `<span class="sbadge s-mis"><div class="sdot"></div>DELAYED</span>`;
+    else if(v.status === 'Dispatched') statusBadge = `<span class="sbadge s-enr"><div class="sdot"></div>DISPATCHED</span>`;
+    else statusBadge = `<span class="sbadge s-enr"><div class="sdot"></div>ENROUTE</span>`;
+
+    const etaCol = (() => {
+      const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; };
+      const etaMin = toMin(v.eta);
+      const cutoffMin = toMin(globalCutoffVal);
+      if(!etaMin) return 'var(--mut)';
+      if(etaMin >= cutoffMin) return 'var(--dng)';
+      if(etaMin >= cutoffMin - 20) return 'var(--wrn)';
+      return 'var(--ok)';
+    })();
+
+    // Transit time calculation
+    const transitHtml = calcTransitHtml(v.dispatch, v.arrivalTime);
+
+    // Arrival at LSC column
+    const arrivalHtml = v.arrivalTime
+      ? `<span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--ok);font-weight:700">${v.arrivalTime}</span>`
+      : `<span style="color:var(--mut);font-size:10px;font-family:'Space Mono',monospace;">—</span>`;
+
+    return `<tr>
+      <td style="text-align:center;padding:9px 5px">${dot}</td>
+      <td class="vid">${v.vnum || '---'}</td>
+      <td>${sb}</td>
+      <td style="font-size:11px;color:var(--text);max-width:130px;overflow:hidden;text-overflow:ellipsis" title="${v.pickupPoint||''}">${v.pickupPoint || '---'}</td>
+      <td style="font-size:11px;color:var(--mut)">${v.driver || '---'}</td>
+      <td class="time-t" style="color:var(--acc)">${parseInt(v.pkgs||0).toLocaleString()}</td>
+      <td class="time-t">${v.dispatch || '---'}</td>
+      <td class="time-t" style="color:${etaCol};font-weight:700">${v.eta || '---'}</td>
+      <td>${arrivalHtml}</td>
+      <td>${transitHtml}</td>
+      <td>${statusBadge}</td>
+      <td>${ci}</td>
+      <td style="font-size:11px;color:var(--mut);max-width:110px;overflow:hidden;text-overflow:ellipsis" title="${v.remarks||''}">${v.remarks || '---'}</td>
+      <td class="acts">
+        <button class="ibt" onclick="editFmVehicle(${realIdx})"><i class="ti ti-edit"></i></button>
+        <button class="ibt del" onclick="deleteFmVehicle(${realIdx})"><i class="ti ti-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function renderFmTabCounts() {
+  const vs = fmCurrentData.vehicles || [];
+  document.getElementById('fmcnt-all').textContent = vs.length;
+  document.getElementById('fmcnt-station').textContent = vs.filter(v => v.sourceType === 'station').length;
+  document.getElementById('fmcnt-hybrid').textContent = vs.filter(v => v.sourceType === 'hybrid').length;
+  document.getElementById('fmcnt-3pv').textContent = vs.filter(v => v.sourceType === '3pv').length;
+  document.getElementById('fmcnt-arrived').textContent = vs.filter(v => v.status === 'Arrived').length;
+}
+
+function switchFmTab(tab) {
+  fmActiveTab = tab;
+  document.querySelectorAll('.fm-source-tab').forEach(el => el.classList.remove('active'));
+  const el = document.querySelector(`.fm-source-tab[data-fmtab="${tab}"]`);
+  if(el) el.classList.add('active');
+  renderFmTable();
+}
+
+function renderStationGrid() {
+  const grid = document.getElementById('fmStationGrid');
+  const vs = fmCurrentData.vehicles || [];
+  const allPoints = [
+    ...FM_STATIONS.map(s => ({ name: s, type: 'station' })),
+    ...FM_HYBRID_HUBS.map(h => ({ name: h, type: 'hybrid' }))
+  ];
+
+  grid.innerHTML = allPoints.map(pt => {
+    const matching = vs.filter(v => v.pickupPoint === pt.name);
+    const arrived = matching.filter(v => v.status === 'Arrived');
+    const enroute = matching.filter(v => v.status !== 'Arrived');
+    const totalPkgs = matching.reduce((s, v) => s + (parseInt(v.pkgs) || 0), 0);
+    let cardClass = 'sc-pending';
+    if(arrived.length > 0 && enroute.length === 0) cardClass = 'sc-active';
+    else if(enroute.length > 0) cardClass = 'sc-enroute';
+    const typeBadge = pt.type === 'station'
+      ? `<span class="source-badge-hub" style="font-size:8px">STATION</span>`
+      : `<span class="source-badge-hybrid" style="font-size:8px">HYBRID</span>`;
+    return `<div class="station-card ${cardClass}">
+      <div class="station-name">${pt.name.replace(' Station','').replace(' Hybrid Hub','')}</div>
+      <div>${typeBadge}</div>
+      <div class="station-meta" style="margin-top:6px">
+        <span>🚚 Vehicles: <strong style="color:var(--text)">${matching.length}</strong></span>
+        <span>✅ Arrived: <strong style="color:var(--ok)">${arrived.length}</strong></span>
+        <span>📦 Packages: <strong style="color:var(--acc)">${totalPkgs.toLocaleString()}</strong></span>
+        ${enroute.length > 0 ? `<span>⏳ Enroute: <strong style="color:var(--wrn)">${enroute.length}</strong></span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function updateFmCutoffRing() {
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; };
+  const cutoffMin = toMin(globalCutoffVal);
+  document.getElementById('fmCutoffDisplay').textContent = globalCutoffVal;
+  if(!cutoffMin) return;
+  const diff = cutoffMin - nowMin;
+  const totalWindow = 480; // 8 hour window
+  const elapsed = Math.min(totalWindow - diff, totalWindow);
+  const pct = Math.max(0, Math.min(100, (elapsed / totalWindow) * 100));
+  const fill = document.getElementById('fmProgressFill');
+  fill.style.width = pct + '%';
+  fill.className = 'progress-fill' + (diff < 60 ? ' danger' : '');
+  const tl = document.getElementById('fmTimeLeft');
+  if(diff < 0) { tl.textContent = 'CUTOFF PASSED'; tl.style.color = 'var(--dng)'; }
+  else if(diff < 60) { tl.textContent = `${diff}m left`; tl.style.color = 'var(--dng)'; }
+  else { tl.textContent = `${Math.floor(diff/60)}h ${diff%60}m left`; tl.style.color = 'var(--mut)'; }
+}
+
+// FM Modal
+function updateFmTransitPreview() {
+  const dispatch = document.getElementById('fmDispatch').value;
+  const arrival = document.getElementById('fmArrivalTime').value;
+  const preview = document.getElementById('fmTransitPreview');
+  const calcEl = document.getElementById('fmTransitCalc');
+  const noteEl = document.getElementById('fmTransitNote');
+  if(!dispatch || !arrival) { preview.style.display = 'none'; return; }
+  const mins = calcTransitMins(dispatch, arrival);
+  if(mins === null) { preview.style.display = 'none'; return; }
+  const h = Math.floor(mins/60), m = mins%60;
+  calcEl.textContent = h > 0 ? `${h}h ${m}m` : `${m}m`;
+  let perf = mins <= 45 ? '🟢 Excellent' : mins <= 60 ? '🟡 Good' : mins <= 90 ? '🟠 Slow' : '🔴 Very Late';
+  noteEl.textContent = `${dispatch} → ${arrival} · ${perf}`;
+  calcEl.style.color = mins <= 45 ? 'var(--ok)' : mins <= 60 ? 'var(--acc2)' : mins <= 90 ? 'var(--wrn)' : 'var(--dng)';
+  preview.style.display = 'block';
+}
+
+function openFmModal() {
+  document.getElementById('fmModal').style.display = 'flex';
+  document.getElementById('fmModalTitle').innerHTML = '<i class="ti ti-truck-delivery"></i> Add FM Vehicle';
+  document.getElementById('fmEditIndex').value = '-1';
+  document.getElementById('fmVnum').value = '';
+  document.getElementById('fmDriver').value = '';
+  document.getElementById('fmSourceType').value = 'station';
+  updateFmPickupOptions();
+  document.getElementById('fmPkgs').value = '0';
+  document.getElementById('fmDispatch').value = '';
+  document.getElementById('fmEta').value = '';
+  document.getElementById('fmArrivalTime').value = '';
+  document.getElementById('fmStatus').value = 'Dispatched';
+  document.getElementById('fmRemarks').value = '';
+  document.getElementById('fmTransitPreview').style.display = 'none';
+}
+function closeFmModal() { document.getElementById('fmModal').style.display = 'none'; }
+
+function editFmVehicle(idx) {
+  const v = fmCurrentData.vehicles[idx];
+  document.getElementById('fmModal').style.display = 'flex';
+  document.getElementById('fmModalTitle').innerHTML = '<i class="ti ti-edit"></i> Edit FM Vehicle';
+  document.getElementById('fmEditIndex').value = idx;
+  document.getElementById('fmVnum').value = v.vnum || '';
+  document.getElementById('fmDriver').value = v.driver || '';
+  document.getElementById('fmSourceType').value = v.sourceType || 'station';
+  updateFmPickupOptions();
+  document.getElementById('fmPickupPoint').value = v.pickupPoint || '';
+  document.getElementById('fmPkgs').value = v.pkgs || '0';
+  document.getElementById('fmDispatch').value = v.dispatch || '';
+  document.getElementById('fmEta').value = v.eta || '';
+  document.getElementById('fmStatus').value = v.status || 'Dispatched';
+  document.getElementById('fmArrivalTime').value = v.arrivalTime || '';
+  document.getElementById('fmRemarks').value = v.remarks || '';
+  updateFmTransitPreview();
+}
+
+async function saveFmVehicle() {
+  const vnum = document.getElementById('fmVnum').value.trim().toUpperCase();
+  if(!vnum) { showToast('Vehicle number likhein!'); return; }
+  const dispatch = document.getElementById('fmDispatch').value;
+  const arrivalTime = document.getElementById('fmArrivalTime').value;
+  let status = document.getElementById('fmStatus').value;
+  // Auto-upgrade status to Arrived if arrivalTime is filled
+  if(arrivalTime && status !== 'Arrived') status = 'Arrived';
+  const obj = {
+    vnum,
+    driver: document.getElementById('fmDriver').value.trim(),
+    sourceType: document.getElementById('fmSourceType').value,
+    pickupPoint: document.getElementById('fmPickupPoint').value,
+    pkgs: parseInt(document.getElementById('fmPkgs').value) || 0,
+    dispatch,
+    eta: document.getElementById('fmEta').value,
+    arrivalTime,
+    status,
+    remarks: document.getElementById('fmRemarks').value.trim(),
+    updatedAt: new Date().toISOString()
+  };
+  const idx = parseInt(document.getElementById('fmEditIndex').value);
+  if(idx > -1) fmCurrentData.vehicles[idx] = obj;
+  else fmCurrentData.vehicles.push(obj);
+  closeFmModal();
+  await window._fb.saveFmDay(fmSelectedDate, fmCurrentData);
+  const mins = calcTransitMins(dispatch, arrivalTime);
+  if(mins !== null) {
+    const h = Math.floor(mins/60), m = mins%60;
+    showToast(`FM Vehicle saved! Transit: ${h>0?h+'h ':''}${m}m`);
+  } else {
+    showToast('FM Vehicle record save ho gaya!');
+  }
+}
+
+async function deleteFmVehicle(idx) {
+  if(!confirm('Is FM vehicle ko delete karein?')) return;
+  fmCurrentData.vehicles.splice(idx, 1);
+  await window._fb.saveFmDay(fmSelectedDate, fmCurrentData);
+  showToast('FM Record delete ho gaya.');
+}
+
+function exportFmCSV() {
+  const vs = fmCurrentData.vehicles || [];
+  if(!vs.length) { showToast('Export ke liye koi FM data nahi!'); return; }
+  let csv = 'Vehicle#,Driver,Source Type,Pickup Point,Packages,Dispatch Time,ETA,Arrived at LSC,Transit Time (mins),Status,Remarks\n';
+  vs.forEach(v => {
+    const mins = calcTransitMins(v.dispatch, v.arrivalTime);
+    csv += `"${v.vnum}","${v.driver}","${v.sourceType}","${v.pickupPoint}",${v.pkgs},"${v.dispatch}","${v.eta}","${v.arrivalTime||''}","${mins !== null ? mins : ''}","${v.status}","${v.remarks}"\n`;
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `FM_Route_${fmSelectedDate}.csv`;
+  a.click();
+  showToast('FM CSV export ho gaya!');
+}
+
+// Live transit preview listeners — attach after DOM ready
+document.addEventListener('DOMContentLoaded', () => {
+  const d = document.getElementById('fmDispatch');
+  const a = document.getElementById('fmArrivalTime');
+  if(d) d.addEventListener('change', updateFmTransitPreview);
+  if(a) a.addEventListener('change', updateFmTransitPreview);
+});
 </script>
 </body>
 </html>
