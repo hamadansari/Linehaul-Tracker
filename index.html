@@ -13,94 +13,103 @@
 <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
 
 <script>
-  // Firebase Configuration
-  const firebaseConfig = {
-    apiKey: "AIzaSyA4Xw61xVOWWj8laA6tCWlvUJuLlGmFRYQ",
-    authDomain: "linehaul-tracker.firebaseapp.com",
-    databaseURL: "https://linehaul-tracker-default-rtdb.firebaseio.com",
-    projectId: "linehaul-tracker",
-    storageBucket: "linehaul-tracker.appspot.com",
-    messagingSenderId: "760631535281",
-    appId: "1:760631535281:web:431f533eecc88c5724e490",
-    measurementId: "G-84LLNNK98M"
+  // Firebase Configuration — wrapped in try-catch so page works even if CDN blocked
+  let db = null;
+  let firebaseReady = false;
+
+  function initFirebase() {
+    try {
+      const firebaseConfig = {
+        apiKey: "AIzaSyA4Xw61xVOWWj8laA6tCWlvUJuLlGmFRYQ",
+        authDomain: "linehaul-tracker.firebaseapp.com",
+        databaseURL: "https://linehaul-tracker-default-rtdb.firebaseio.com",
+        projectId: "linehaul-tracker",
+        storageBucket: "linehaul-tracker.appspot.com",
+        messagingSenderId: "760631535281",
+        appId: "1:760631535281:web:431f533eecc88c5724e490"
+      };
+      if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+      db = firebase.database();
+      firebaseReady = true;
+    } catch(e) {
+      console.warn('Firebase init failed:', e.message);
+      firebaseReady = false;
+      db = null;
+    }
+  }
+
+  // Safe DB helpers — fall back to localStorage if Firebase unavailable
+  const safeDB = {
+    async get(path) {
+      if(!firebaseReady || !db) {
+        const val = localStorage.getItem('lh_' + path.replace(/\//g,'_'));
+        return val ? JSON.parse(val) : null;
+      }
+      const snap = await db.ref(path).once('value');
+      return snap.exists() ? snap.val() : null;
+    },
+    async set(path, data) {
+      if(!firebaseReady || !db) {
+        if(data === null) localStorage.removeItem('lh_' + path.replace(/\//g,'_'));
+        else localStorage.setItem('lh_' + path.replace(/\//g,'_'), JSON.stringify(data));
+        return;
+      }
+      return db.ref(path).set(data);
+    },
+    async remove(path) {
+      if(!firebaseReady || !db) { localStorage.removeItem('lh_' + path.replace(/\//g,'_')); return; }
+      return db.ref(path).remove();
+    },
+    on(path, cb) {
+      if(!firebaseReady || !db) { return null; }
+      const ref = db.ref(path);
+      ref.on('value', snap => cb(snap.exists() ? snap.val() : null));
+      return ref;
+    },
+    off(path) {
+      if(!firebaseReady || !db) return;
+      db.ref(path).off();
+    }
   };
 
-  if (!firebase.apps.length) {
-    firebase.initializeApp(firebaseConfig);
-  }
-  const db = firebase.database();
-
   window._fb = {
-    async saveDay(date, data) {
-      return db.ref(`linehaul/days/${date}`).set(data);
-    },
-    async saveSlas(slas) {
-      return db.ref(`linehaul/slas`).set(slas);
-    },
-    async loadSlas() {
-      const snap = await db.ref(`linehaul/slas`).once('value');
-      return snap.exists() ? snap.val() : [];
-    },
+    async saveDay(date, data) { return safeDB.set(`linehaul/days/${date}`, data); },
+    async saveSlas(slas) { return safeDB.set('linehaul/slas', slas); },
+    async loadSlas() { return (await safeDB.get('linehaul/slas')) || []; },
     async listDates() {
-      const snap = await db.ref(`linehaul/days`).once('value');
+      if(!firebaseReady || !db) return [];
+      const snap = await db.ref('linehaul/days').once('value');
       return snap.exists() ? Object.keys(snap.val()).sort().reverse() : [];
     },
-    async saveRouteMap(routeMap) {
-      return db.ref(`linehaul/routeMap`).set(routeMap);
-    },
-    async loadRouteMap() {
-      const snap = await db.ref(`linehaul/routeMap`).once('value');
-      return snap.exists() ? snap.val() : [];
-    },
-    async saveFmDay(date, data) {
-      return db.ref(`linehaul/fm/${date}`).set(data);
-    },
-    async loadFmDay(date) {
-      const snap = await db.ref(`linehaul/fm/${date}`).once('value');
-      return snap.exists() ? snap.val() : { vehicles: [] };
-    },
-    onFmDayChange(date, cb) {
-      const ref = db.ref(`linehaul/fm/${date}`);
-      ref.on('value', snap => cb(snap.exists() ? snap.val() : null));
-      return ref;
-    },
-    offFmDayChange(date) {
-      db.ref(`linehaul/fm/${date}`).off();
-    },
-    onDayChange(date, cb) {
-      const ref = db.ref(`linehaul/days/${date}`);
-      ref.on('value', snap => cb(snap.exists() ? snap.val() : null));
-      return ref;
-    },
-    offDayChange(date) {
-      db.ref(`linehaul/days/${date}`).off();
-    }
+    async saveRouteMap(routeMap) { return safeDB.set('linehaul/routeMap', routeMap); },
+    async loadRouteMap() { return (await safeDB.get('linehaul/routeMap')) || []; },
+    async saveFmDay(date, data) { return safeDB.set(`linehaul/fm/${date}`, data); },
+    async loadFmDay(date) { return (await safeDB.get(`linehaul/fm/${date}`)) || { vehicles: [] }; },
+    onFmDayChange(date, cb) { return safeDB.on(`linehaul/fm/${date}`, cb); },
+    offFmDayChange(date) { safeDB.off(`linehaul/fm/${date}`); },
+    onDayChange(date, cb) { return safeDB.on(`linehaul/days/${date}`, cb); },
+    offDayChange(date) { safeDB.off(`linehaul/days/${date}`); }
   };
 
   window._fbUsers = {
-    async loadUsers() {
-      const snap = await db.ref('linehaul/users').once('value');
-      return snap.exists() ? snap.val() : {};
-    },
-    async saveUser(empId, userData) {
-      return db.ref(`linehaul/users/${empId}`).set(userData);
-    },
+    async loadUsers() { return (await safeDB.get('linehaul/users')) || {}; },
+    async saveUser(empId, userData) { return safeDB.set(`linehaul/users/${empId}`, userData); },
     async logHistory(vehicleKey, logEntry) {
-      const ref = db.ref(`linehaul/history/${vehicleKey}`);
-      const snap = await ref.once('value');
-      const logs = snap.exists() ? snap.val() : [];
+      const logs = (await safeDB.get(`linehaul/history/${vehicleKey}`)) || [];
       logs.push(logEntry);
-      return ref.set(logs);
+      return safeDB.set(`linehaul/history/${vehicleKey}`, logs);
     },
-    async loadHistory(vehicleKey) {
-      const snap = await db.ref(`linehaul/history/${vehicleKey}`).once('value');
-      return snap.exists() ? snap.val() : [];
-    }
+    async loadHistory(vehicleKey) { return (await safeDB.get(`linehaul/history/${vehicleKey}`)) || []; }
   };
+
   window._fbReady = true;
   document.addEventListener('DOMContentLoaded', () => {
+    initFirebase();
     document.dispatchEvent(new Event('fb-ready'));
   });
+</script>
+
+
 </script>
 
 <style>
@@ -446,11 +455,10 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
     <button class="btn btn-map" onclick="openRouteMapModal()"><i class="ti ti-map-pin" style="margin-right:4px"></i>Route → City</button>
     <div class="live"><div class="dot"></div>LIVE</div>
     <div id="clock">--:--:--</div>
-    <div class="user-badge" onclick="openUserPanel()" id="userBadge" title="User Info / Logout" style="position:relative;">
+    <div class="user-badge" onclick="openUserPanel()" id="userBadge" title="User Info / Logout">
       <i class="ti ti-user-circle" style="font-size:14px;color:var(--acc);"></i>
       <span id="userBadgeName" style="color:var(--text);">---</span>
       <span id="userBadgeRole" class="login-role-badge role-viewer">VIEWER</span>
-      <span id="pendingBell" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--dng);color:#fff;border-radius:50%;width:16px;height:16px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700;display:none;align-items:center;justify-content:center;border:1px solid var(--bg);" id="pendingBell">!</span>
     </div>
     <div class="page-switcher" id="pageSwitcherWrap">
       <button class="page-switch-btn" onclick="togglePageDD()">
@@ -741,69 +749,30 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 <div class="login-overlay" id="loginOverlay" style="display:flex;">
   <div class="login-box">
     <div class="login-logo">
-      <div class="logo-box" style="background:var(--acc);border-radius:12px;margin:0 auto 10px;width:50px;height:50px;display:flex;align-items:center;justify-content:center;font-size:24px;">🚛</div>
-      <div class="logo-title" style="color:var(--acc);font-size:18px;letter-spacing:3px;margin-top:6px;text-align:center;">LINEHAUL CONTROL</div>
-      <div class="logo-sub" style="font-size:9px;color:var(--mut);letter-spacing:1.5px;text-align:center;">CUTOFF TRACKING SYSTEM</div>
+      <div class="logo-box" style="background:var(--acc);border-radius:12px;margin:0 auto 10px;width:52px;height:52px;display:flex;align-items:center;justify-content:center;font-size:26px;">🚛</div>
+      <div style="color:var(--acc);font-size:18px;letter-spacing:3px;font-weight:700;text-align:center;font-family:'Oswald',sans-serif;">LINEHAUL CONTROL</div>
+      <div style="font-size:9px;color:var(--mut);letter-spacing:2px;text-align:center;font-family:'Space Mono',monospace;margin-top:3px;">CUTOFF TRACKING SYSTEM</div>
     </div>
 
-    <!-- Tab switcher -->
-    <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
-      <button id="tabLoginBtn" onclick="switchAuthTab('login')" style="flex:1;padding:8px;background:var(--acc);color:#000;border:none;font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;">LOGIN</button>
-      <button id="tabRegisterBtn" onclick="switchAuthTab('register')" style="flex:1;padding:8px;background:transparent;color:var(--mut);border:none;font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;">REGISTER</button>
+    <div class="login-field">
+      <label>Employee ID</label>
+      <input type="text" id="loginEmpId" placeholder="e.g. EMP-001" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-field" style="margin-top:12px;">
+      <label>Password</label>
+      <input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
     </div>
 
-    <!-- LOGIN PANEL -->
-    <div id="loginPanel">
-      <div class="login-field">
-        <label>Employee ID</label>
-        <input type="text" id="loginEmpId" placeholder="e.g. EMP-001" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
-      </div>
-      <div class="login-field" style="margin-top:10px;">
-        <label>Your Name</label>
-        <input type="text" id="loginName" placeholder="Full Name" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
-      </div>
-      <div class="login-field" style="margin-top:10px;">
-        <label>Password</label>
-        <input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
-      </div>
-      <div style="font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;background:var(--hi);padding:8px;border-radius:6px;line-height:1.6;margin-top:10px;">
-        <strong style="color:var(--acc);">Default Admin:</strong> EMP-000 / admin123<br>
-        Operators: Pehle register karein, Admin approve karega
-      </div>
-      <button onclick="doLogin()" style="width:100%;margin-top:12px;padding:11px;font-size:14px;letter-spacing:1px;background:var(--acc);color:#000;border:none;border-radius:8px;font-family:'Oswald',sans-serif;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
-        <i class="ti ti-login" style="font-size:14px;"></i> LOGIN / ENTER
-      </button>
+    <div style="font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;background:var(--hi);padding:9px 11px;border-radius:7px;line-height:1.8;margin-top:4px;border:1px solid var(--border);">
+      <strong style="color:var(--acc);">Admin Login:</strong> EMP-000 / admin123<br>
+      <span style="color:var(--mut);">Account chahiye? Admin se rabta karein.</span>
     </div>
 
-    <!-- REGISTER PANEL -->
-    <div id="registerPanel" style="display:none;">
-      <div class="login-field">
-        <label>Employee ID</label>
-        <input type="text" id="regEmpId" placeholder="e.g. EMP-042" autocomplete="off">
-      </div>
-      <div class="login-field" style="margin-top:10px;">
-        <label>Full Name</label>
-        <input type="text" id="regName" placeholder="Apna poora naam likhein">
-      </div>
-      <div class="login-field" style="margin-top:10px;">
-        <label>Password</label>
-        <input type="password" id="regPass" placeholder="Password set karein">
-      </div>
-      <div class="login-field" style="margin-top:10px;">
-        <label>Confirm Password</label>
-        <input type="password" id="regPass2" placeholder="Password dobara likhein">
-      </div>
-      <div style="font-size:10px;color:var(--acc2);font-family:'Space Mono',monospace;background:rgba(0,201,167,.07);padding:8px;border-radius:6px;line-height:1.7;margin-top:10px;border:1px solid rgba(0,201,167,.2);">
-        ℹ Registration ke baad Admin se approval ka intezaar karein.<br>
-        Approve hone ke baad aap login kar sakenge.
-      </div>
-      <button onclick="doRegister()" style="width:100%;margin-top:12px;padding:11px;font-size:14px;letter-spacing:1px;background:var(--acc2);color:#000;border:none;border-radius:8px;font-family:'Oswald',sans-serif;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
-        <i class="ti ti-user-plus" style="font-size:14px;"></i> REGISTER REQUEST BHEJEIN
-      </button>
-    </div>
+    <button id="loginBtn" onclick="doLogin()" style="width:100%;margin-top:4px;padding:12px;font-size:15px;letter-spacing:1.5px;background:var(--acc);color:#000;border:none;border-radius:9px;font-family:'Oswald',sans-serif;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s;">
+      <i class="ti ti-login" style="font-size:15px;"></i> LOGIN / ENTER
+    </button>
 
-    <div id="loginError" style="color:var(--dng);font-family:'Space Mono',monospace;font-size:10px;text-align:center;display:none;margin-top:4px;"></div>
-    <div id="loginSuccess" style="color:var(--ok);font-family:'Space Mono',monospace;font-size:10px;text-align:center;display:none;margin-top:4px;"></div>
+    <div id="loginError" style="color:var(--dng);font-family:'Space Mono',monospace;font-size:11px;text-align:center;display:none;padding:8px;background:rgba(231,76,60,.08);border-radius:6px;border:1px solid rgba(231,76,60,.25);"></div>
   </div>
 </div>
 
@@ -825,14 +794,6 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
       </div>
       <!-- Admin: Manage Users -->
       <div id="adminUserSection" style="display:none;">
-        <!-- Pending Approvals -->
-        <div id="pendingSection" style="display:none;margin-bottom:14px;">
-          <div style="font-size:10px;letter-spacing:1.5px;color:var(--dng);font-family:'Space Mono',monospace;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
-            <i class="ti ti-clock-alert" style="font-size:13px;"></i> PENDING APPROVALS
-            <span id="pendingCount" style="background:rgba(231,76,60,.2);color:var(--dng);border:1px solid rgba(231,76,60,.4);border-radius:10px;padding:1px 8px;font-size:9px;">0</span>
-          </div>
-          <div id="pendingListContainer" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;"></div>
-        </div>
         <div style="font-size:10px;letter-spacing:1.5px;color:var(--mut);font-family:'Space Mono',monospace;margin-bottom:8px;">REGISTERED USERS</div>
         <div id="userListContainer" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
         <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
@@ -2092,159 +2053,71 @@ function slaMetCheck(deptTime, cutoffTime) {
 }
 
 // ============================================================
-//  AUTH SYSTEM
+//  AUTH SYSTEM — Admin creates users, no self-registration
 // ============================================================
-let currentUser = null; // { empId, name, role, permissions }
+let currentUser = null;
 const DEFAULT_ADMIN = { empId: 'EMP-000', name: 'Admin', role: 'admin', pass: 'admin123', permissions: { all: true } };
-
-// Permissions per role
 const ROLE_LABELS = { admin: 'ADMIN', operator: 'OPERATOR', viewer: 'VIEWER' };
 const ROLE_CLASSES = { admin: 'role-admin', operator: 'role-operator', viewer: 'role-viewer' };
-
-// Default operator field permissions
 const DEFAULT_OP_PERMS = {
   dept: true, arr: true, pkg: true, status: true,
   lex: true, leftpkgs: true, lexrem: true,
   vnum: false, route: false, outCut: false, isOnCall: false
 };
 
-function switchAuthTab(tab) {
-  const loginPanel = document.getElementById('loginPanel');
-  const registerPanel = document.getElementById('registerPanel');
-  const loginBtn = document.getElementById('tabLoginBtn');
-  const registerBtn = document.getElementById('tabRegisterBtn');
-  const errEl = document.getElementById('loginError');
-  const sucEl = document.getElementById('loginSuccess');
-  if(errEl) { errEl.style.display = 'none'; }
-  if(sucEl) { sucEl.style.display = 'none'; }
-  if(tab === 'login') {
-    loginPanel.style.display = 'block';
-    registerPanel.style.display = 'none';
-    loginBtn.style.background = 'var(--acc)'; loginBtn.style.color = '#000';
-    registerBtn.style.background = 'transparent'; registerBtn.style.color = 'var(--mut)';
-  } else {
-    loginPanel.style.display = 'none';
-    registerPanel.style.display = 'block';
-    registerBtn.style.background = 'var(--acc2)'; registerBtn.style.color = '#000';
-    loginBtn.style.background = 'transparent'; loginBtn.style.color = 'var(--mut)';
-  }
-}
-
-async function doRegister() {
-  const empId = document.getElementById('regEmpId').value.trim().toUpperCase();
-  const name = document.getElementById('regName').value.trim();
-  const pass = document.getElementById('regPass').value;
-  const pass2 = document.getElementById('regPass2').value;
-  const errEl = document.getElementById('loginError');
-  const sucEl = document.getElementById('loginSuccess');
-  errEl.style.display = 'none';
-  sucEl.style.display = 'none';
-
-  if(!empId || !name || !pass || !pass2) { errEl.textContent = 'Sab fields zaroor bharein'; errEl.style.display = 'block'; return; }
-  if(pass !== pass2) { errEl.textContent = 'Passwords match nahi kar rahe'; errEl.style.display = 'block'; return; }
-  if(empId === DEFAULT_ADMIN.empId) { errEl.textContent = 'Yeh ID reserved hai'; errEl.style.display = 'block'; return; }
-
-  try {
-    const users = await window._fbUsers.loadUsers();
-    if(users[empId]) {
-      errEl.textContent = 'Yeh Employee ID pehle se registered hai'; errEl.style.display = 'block'; return;
-    }
-    // Save as pending
-    await db.ref(`linehaul/pending/${empId}`).set({ empId, name, pass, requestedAt: new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi', hour12: true }) });
-    sucEl.textContent = `✓ Request bhej di gayi! Admin se approval ka intezaar karein.`;
-    sucEl.style.display = 'block';
-    document.getElementById('regEmpId').value = '';
-    document.getElementById('regName').value = '';
-    document.getElementById('regPass').value = '';
-    document.getElementById('regPass2').value = '';
-  } catch(e) {
-    errEl.textContent = 'Network error — dobara try karein'; errEl.style.display = 'block';
-  }
-}
-
 async function doLogin() {
   const empId = document.getElementById('loginEmpId').value.trim().toUpperCase();
-  const name = document.getElementById('loginName').value.trim();
-  const pass = document.getElementById('loginPass').value;
+  const pass  = document.getElementById('loginPass').value;
   const errEl = document.getElementById('loginError');
-  const sucEl = document.getElementById('loginSuccess');
-  if(errEl) { errEl.style.display = 'none'; }
-  if(sucEl) { sucEl.style.display = 'none'; }
-  
-  if(!empId || !pass) {
-    if(errEl) { errEl.textContent = 'Employee ID aur Password zaroor bharein'; errEl.style.display = 'block'; }
-    return;
-  }
-  
-  // Check default admin
-  if(empId === DEFAULT_ADMIN.empId && pass === DEFAULT_ADMIN.pass) {
-    currentUser = { ...DEFAULT_ADMIN, name: name || DEFAULT_ADMIN.name };
-    loginSuccess();
-    return;
-  }
-  
-  // Check Firebase users
-  try {
-    // First check if still pending
-    const pendingSnap = await db.ref(`linehaul/pending/${empId}`).once('value');
-    if(pendingSnap.exists()) {
-      if(errEl) { errEl.textContent = '⏳ Aapki request pending hai — Admin approval ka intezaar karein'; errEl.style.display = 'block'; }
-      return;
-    }
+  errEl.style.display = 'none';
 
+  if(!empId || !pass) {
+    errEl.textContent = '⚠ Employee ID aur Password zaroor bharein';
+    errEl.style.display = 'block'; return;
+  }
+
+  // Default admin
+  if(empId === DEFAULT_ADMIN.empId && pass === DEFAULT_ADMIN.pass) {
+    currentUser = { ...DEFAULT_ADMIN };
+    loginSuccess(); return;
+  }
+
+  // Firebase / localStorage users
+  try {
     const users = await window._fbUsers.loadUsers();
-    const userData = users[empId];
-    if(userData && userData.pass === pass) {
-      currentUser = { empId, name: userData.name || name || empId, role: userData.role || 'operator', permissions: userData.permissions || DEFAULT_OP_PERMS };
-      loginSuccess();
-    } else if(userData && userData.pass !== pass) {
-      if(errEl) { errEl.textContent = '❌ Password galat hai'; errEl.style.display = 'block'; }
-    } else {
-      if(errEl) { errEl.textContent = '❌ User nahi mila. Pehle register karein ya Admin se rabta karein.'; errEl.style.display = 'block'; }
+    const u = users[empId];
+    if(!u) {
+      errEl.textContent = '❌ Yeh Employee ID registered nahi — Admin se account banwayein';
+      errEl.style.display = 'block'; return;
     }
+    if(u.pass !== pass) {
+      errEl.textContent = '❌ Password galat hai';
+      errEl.style.display = 'block'; return;
+    }
+    currentUser = { empId, name: u.name || empId, role: u.role || 'operator', permissions: u.permissions || DEFAULT_OP_PERMS };
+    loginSuccess();
   } catch(e) {
-    if(errEl) { errEl.textContent = 'Network error — dobara try karein'; errEl.style.display = 'block'; }
+    errEl.textContent = '⚠ Network error — dobara try karein';
+    errEl.style.display = 'block';
   }
 }
 
 function loginSuccess() {
   document.getElementById('loginOverlay').style.display = 'none';
-  const errEl = document.getElementById('loginError');
-  if(errEl) errEl.style.display = 'none';
-  // Update header badge
+  document.getElementById('loginError').style.display = 'none';
+  document.getElementById('loginEmpId').value = '';
+  document.getElementById('loginPass').value = '';
   document.getElementById('userBadgeName').textContent = currentUser.name;
   const rb = document.getElementById('userBadgeRole');
   rb.textContent = ROLE_LABELS[currentUser.role] || currentUser.role.toUpperCase();
   rb.className = 'login-role-badge ' + (ROLE_CLASSES[currentUser.role] || 'role-viewer');
-  // Check pending if admin
-  if(currentUser.role === 'admin') checkPendingBell();
-  // Init app
   if(window._fbReady && typeof initApp === 'function') initApp();
-}
-
-async function checkPendingBell() {
-  const bell = document.getElementById('pendingBell');
-  if(!bell || currentUser?.role !== 'admin') return;
-  try {
-    const snap = await db.ref('linehaul/pending').once('value');
-    const count = snap.exists() ? Object.keys(snap.val()).length : 0;
-    if(count > 0) { bell.textContent = count; bell.style.display = 'flex'; }
-    else { bell.style.display = 'none'; }
-  } catch(e) { /* silent */ }
 }
 
 function doLogout() {
   currentUser = null;
   document.getElementById('userPanelModal').style.display = 'none';
   document.getElementById('loginOverlay').style.display = 'flex';
-  document.getElementById('loginEmpId').value = '';
-  document.getElementById('loginName').value = '';
-  document.getElementById('loginPass').value = '';
-  const errEl = document.getElementById('loginError');
-  if(errEl) errEl.style.display = 'none';
-  const sucEl = document.getElementById('loginSuccess');
-  if(sucEl) sucEl.style.display = 'none';
-  switchAuthTab('login');
 }
 
 function openUserPanel() {
@@ -2254,84 +2127,26 @@ function openUserPanel() {
   const rb = document.getElementById('upRoleBadge');
   rb.textContent = ROLE_LABELS[currentUser.role] || currentUser.role.toUpperCase();
   rb.className = 'login-role-badge ' + (ROLE_CLASSES[currentUser.role] || 'role-viewer');
-  
   const adminSec = document.getElementById('adminUserSection');
   adminSec.style.display = currentUser.role === 'admin' ? 'block' : 'none';
-  
-  if(currentUser.role === 'admin') { renderPendingList(); renderUserList(); }
+  if(currentUser.role === 'admin') renderUserList();
   document.getElementById('userPanelModal').style.display = 'flex';
-}
-
-async function renderPendingList() {
-  const snap = await db.ref('linehaul/pending').once('value');
-  const pendingSection = document.getElementById('pendingSection');
-  const container = document.getElementById('pendingListContainer');
-  const countEl = document.getElementById('pendingCount');
-  
-  if(!snap.exists() || !Object.keys(snap.val()).length) {
-    pendingSection.style.display = 'none';
-    return;
-  }
-  
-  const pending = snap.val();
-  const entries = Object.values(pending);
-  pendingSection.style.display = 'block';
-  countEl.textContent = entries.length;
-  
-  container.innerHTML = entries.map(u => `
-    <div style="display:flex;align-items:center;gap:8px;background:rgba(231,76,60,.06);padding:8px 10px;border-radius:8px;border:1px solid rgba(231,76,60,.25);">
-      <i class="ti ti-user-question" style="font-size:14px;color:var(--wrn);flex-shrink:0;"></i>
-      <div style="flex:1;min-width:0;">
-        <div style="font-size:12px;font-weight:700;color:var(--text);">${u.name}</div>
-        <div style="font-size:10px;color:var(--acc2);font-family:'Space Mono',monospace;">${u.empId}</div>
-        <div style="font-size:9px;color:var(--mut);font-family:'Space Mono',monospace;">${u.requestedAt || ''}</div>
-      </div>
-      <div style="display:flex;flex-direction:column;gap:4px;">
-        <select id="roleFor_${u.empId}" style="padding:3px 6px;background:var(--surface);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:'Oswald',sans-serif;font-size:11px;outline:none;">
-          <option value="operator">Operator</option>
-          <option value="viewer">Viewer</option>
-          <option value="admin">Admin</option>
-        </select>
-        <div style="display:flex;gap:4px;">
-          <button onclick="approveUser('${u.empId}','${u.name}','${u.pass}')" style="flex:1;padding:4px 7px;background:rgba(39,174,96,.15);color:var(--ok);border:1px solid rgba(39,174,96,.4);border-radius:5px;cursor:pointer;font-size:11px;font-family:'Oswald',sans-serif;font-weight:700;">✓ Approve</button>
-          <button onclick="rejectUser('${u.empId}','${u.name}')" style="flex:1;padding:4px 7px;background:rgba(231,76,60,.12);color:var(--dng);border:1px solid rgba(231,76,60,.35);border-radius:5px;cursor:pointer;font-size:11px;font-family:'Oswald',sans-serif;font-weight:700;">✕ Reject</button>
-        </div>
-      </div>
-    </div>
-  `).join('');
-}
-
-async function approveUser(empId, name, pass) {
-  const roleEl = document.getElementById(`roleFor_${empId}`);
-  const role = roleEl ? roleEl.value : 'operator';
-  const perms = { ...DEFAULT_OP_PERMS, vnum: role==='admin', route: role==='admin', outCut: role==='admin', isOnCall: role==='admin' };
-  await window._fbUsers.saveUser(empId, { empId, name, pass, role, permissions: perms });
-  await db.ref(`linehaul/pending/${empId}`).remove();
-  showToast(`✅ ${name} (${empId}) approved as ${role.toUpperCase()}!`);
-  renderPendingList();
-  renderUserList();
-}
-
-async function rejectUser(empId, name) {
-  if(!confirm(`${name} (${empId}) ki request reject karein?`)) return;
-  await db.ref(`linehaul/pending/${empId}`).remove();
-  showToast(`${name} ki request reject ho gayi.`);
-  renderPendingList();
 }
 
 async function renderUserList() {
   const container = document.getElementById('userListContainer');
+  container.innerHTML = `<div style="text-align:center;padding:12px;color:var(--mut);font-family:'Space Mono',monospace;font-size:10px;">Loading...</div>`;
   const users = await window._fbUsers.loadUsers();
   const allUsers = [DEFAULT_ADMIN, ...Object.values(users)];
   container.innerHTML = allUsers.map(u => `
-    <div style="display:flex;align-items:center;gap:8px;background:var(--hi);padding:7px 10px;border-radius:7px;border:1px solid var(--border);">
-      <i class="ti ti-user" style="font-size:13px;color:var(--acc);flex-shrink:0;"></i>
-      <div style="flex:1;">
-        <div style="font-size:12px;font-weight:700;">${u.name}</div>
+    <div style="display:flex;align-items:center;gap:8px;background:var(--hi);padding:8px 10px;border-radius:8px;border:1px solid var(--border);">
+      <i class="ti ti-user-circle" style="font-size:16px;color:var(--acc);flex-shrink:0;"></i>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:13px;font-weight:700;color:var(--text);">${u.name}</div>
         <div style="font-size:10px;color:var(--acc2);font-family:'Space Mono',monospace;">${u.empId}</div>
       </div>
       <span class="login-role-badge ${ROLE_CLASSES[u.role]||'role-viewer'}" style="font-size:9px;">${ROLE_LABELS[u.role]||u.role}</span>
-      ${u.empId !== 'EMP-000' ? `<button class="ibt del" onclick="deleteUser('${u.empId}')" style="font-size:11px;padding:2px 5px;"><i class="ti ti-trash"></i></button>` : ''}
+      ${u.empId !== 'EMP-000' ? `<button class="ibt del" onclick="deleteUser('${u.empId}')" title="Delete user"><i class="ti ti-trash"></i></button>` : ''}
     </div>
   `).join('');
 }
@@ -2432,12 +2247,12 @@ async function openHistory(vkey) {
   document.getElementById('historyVehicleName').textContent = vkey;
   document.getElementById('historyModal').style.display = 'flex';
   const list = document.getElementById('historyList');
-  list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--mut);font-family:'Space Mono',monospace;font-size:11px;">Loading...</div>';
+  list.innerHTML = `<div style="text-align:center;padding:20px;color:var(--mut);font-family:'Space Mono',monospace;font-size:11px;">Loading...</div>`;
   
   try {
     const logs = await window._fbUsers.loadHistory(vkey);
     if(!logs || !logs.length) {
-      list.innerHTML = '<div style="text-align:center;padding:20px;color:var(--mut);font-family:'Space Mono',monospace;font-size:11px;">Koi history nahi</div>';
+      list.innerHTML = `<div style="text-align:center;padding:20px;color:var(--mut);font-family:'Space Mono',monospace;font-size:11px;">Koi history nahi</div>`;
       return;
     }
     list.innerHTML = [...logs].reverse().map(l => `
