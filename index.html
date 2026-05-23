@@ -446,10 +446,11 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
     <button class="btn btn-map" onclick="openRouteMapModal()"><i class="ti ti-map-pin" style="margin-right:4px"></i>Route → City</button>
     <div class="live"><div class="dot"></div>LIVE</div>
     <div id="clock">--:--:--</div>
-    <div class="user-badge" onclick="openUserPanel()" id="userBadge" title="User Info / Logout">
+    <div class="user-badge" onclick="openUserPanel()" id="userBadge" title="User Info / Logout" style="position:relative;">
       <i class="ti ti-user-circle" style="font-size:14px;color:var(--acc);"></i>
       <span id="userBadgeName" style="color:var(--text);">---</span>
       <span id="userBadgeRole" class="login-role-badge role-viewer">VIEWER</span>
+      <span id="pendingBell" style="display:none;position:absolute;top:-4px;right:-4px;background:var(--dng);color:#fff;border-radius:50%;width:16px;height:16px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700;display:none;align-items:center;justify-content:center;border:1px solid var(--bg);" id="pendingBell">!</span>
     </div>
     <div class="page-switcher" id="pageSwitcherWrap">
       <button class="page-switch-btn" onclick="togglePageDD()">
@@ -737,34 +738,72 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 </div>
 
 <!-- ===== LOGIN OVERLAY ===== -->
-<div class="login-overlay" id="loginOverlay">
+<div class="login-overlay" id="loginOverlay" style="display:flex;">
   <div class="login-box">
     <div class="login-logo">
-      <div class="logo-box" style="background:var(--acc);border-radius:12px;">🚛</div>
-      <div class="logo-title" style="color:var(--acc);font-size:18px;letter-spacing:3px;margin-top:6px;">LINEHAUL CONTROL</div>
-      <div class="logo-sub" style="font-size:9px;color:var(--mut);letter-spacing:1.5px;">CUTOFF TRACKING SYSTEM</div>
+      <div class="logo-box" style="background:var(--acc);border-radius:12px;margin:0 auto 10px;width:50px;height:50px;display:flex;align-items:center;justify-content:center;font-size:24px;">🚛</div>
+      <div class="logo-title" style="color:var(--acc);font-size:18px;letter-spacing:3px;margin-top:6px;text-align:center;">LINEHAUL CONTROL</div>
+      <div class="logo-sub" style="font-size:9px;color:var(--mut);letter-spacing:1.5px;text-align:center;">CUTOFF TRACKING SYSTEM</div>
     </div>
-    <div class="login-field">
-      <label>Employee ID</label>
-      <input type="text" id="loginEmpId" placeholder="e.g. EMP-001" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+
+    <!-- Tab switcher -->
+    <div style="display:flex;gap:0;border:1px solid var(--border);border-radius:8px;overflow:hidden;">
+      <button id="tabLoginBtn" onclick="switchAuthTab('login')" style="flex:1;padding:8px;background:var(--acc);color:#000;border:none;font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;">LOGIN</button>
+      <button id="tabRegisterBtn" onclick="switchAuthTab('register')" style="flex:1;padding:8px;background:transparent;color:var(--mut);border:none;font-family:'Oswald',sans-serif;font-size:12px;font-weight:700;letter-spacing:1px;cursor:pointer;">REGISTER</button>
     </div>
-    <div class="login-field">
-      <label>Your Name</label>
-      <input type="text" id="loginName" placeholder="Full Name" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+
+    <!-- LOGIN PANEL -->
+    <div id="loginPanel">
+      <div class="login-field">
+        <label>Employee ID</label>
+        <input type="text" id="loginEmpId" placeholder="e.g. EMP-001" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="login-field" style="margin-top:10px;">
+        <label>Your Name</label>
+        <input type="text" id="loginName" placeholder="Full Name" autocomplete="off" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="login-field" style="margin-top:10px;">
+        <label>Password</label>
+        <input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div style="font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;background:var(--hi);padding:8px;border-radius:6px;line-height:1.6;margin-top:10px;">
+        <strong style="color:var(--acc);">Default Admin:</strong> EMP-000 / admin123<br>
+        Operators: Pehle register karein, Admin approve karega
+      </div>
+      <button onclick="doLogin()" style="width:100%;margin-top:12px;padding:11px;font-size:14px;letter-spacing:1px;background:var(--acc);color:#000;border:none;border-radius:8px;font-family:'Oswald',sans-serif;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        <i class="ti ti-login" style="font-size:14px;"></i> LOGIN / ENTER
+      </button>
     </div>
-    <div class="login-field">
-      <label>Password</label>
-      <input type="password" id="loginPass" placeholder="Password" onkeydown="if(event.key==='Enter')doLogin()">
+
+    <!-- REGISTER PANEL -->
+    <div id="registerPanel" style="display:none;">
+      <div class="login-field">
+        <label>Employee ID</label>
+        <input type="text" id="regEmpId" placeholder="e.g. EMP-042" autocomplete="off">
+      </div>
+      <div class="login-field" style="margin-top:10px;">
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="Apna poora naam likhein">
+      </div>
+      <div class="login-field" style="margin-top:10px;">
+        <label>Password</label>
+        <input type="password" id="regPass" placeholder="Password set karein">
+      </div>
+      <div class="login-field" style="margin-top:10px;">
+        <label>Confirm Password</label>
+        <input type="password" id="regPass2" placeholder="Password dobara likhein">
+      </div>
+      <div style="font-size:10px;color:var(--acc2);font-family:'Space Mono',monospace;background:rgba(0,201,167,.07);padding:8px;border-radius:6px;line-height:1.7;margin-top:10px;border:1px solid rgba(0,201,167,.2);">
+        ℹ Registration ke baad Admin se approval ka intezaar karein.<br>
+        Approve hone ke baad aap login kar sakenge.
+      </div>
+      <button onclick="doRegister()" style="width:100%;margin-top:12px;padding:11px;font-size:14px;letter-spacing:1px;background:var(--acc2);color:#000;border:none;border-radius:8px;font-family:'Oswald',sans-serif;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">
+        <i class="ti ti-user-plus" style="font-size:14px;"></i> REGISTER REQUEST BHEJEIN
+      </button>
     </div>
-    <div style="font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;background:var(--hi);padding:8px;border-radius:6px;line-height:1.6;">
-      <strong style="color:var(--acc);">Default Credentials:</strong><br>
-      Admin: EMP-000 / admin123<br>
-      Operators: register karein ya admin se request karein
-    </div>
-    <button class="btn btn-acc" onclick="doLogin()" style="width:100%;padding:11px;font-size:14px;letter-spacing:1px;">
-      <i class="ti ti-login" style="font-size:14px;vertical-align:-2px;margin-right:6px;"></i>Login / Enter
-    </button>
-    <div id="loginError" style="color:var(--dng);font-family:'Space Mono',monospace;font-size:10px;text-align:center;display:none;"></div>
+
+    <div id="loginError" style="color:var(--dng);font-family:'Space Mono',monospace;font-size:10px;text-align:center;display:none;margin-top:4px;"></div>
+    <div id="loginSuccess" style="color:var(--ok);font-family:'Space Mono',monospace;font-size:10px;text-align:center;display:none;margin-top:4px;"></div>
   </div>
 </div>
 
@@ -786,6 +825,14 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
       </div>
       <!-- Admin: Manage Users -->
       <div id="adminUserSection" style="display:none;">
+        <!-- Pending Approvals -->
+        <div id="pendingSection" style="display:none;margin-bottom:14px;">
+          <div style="font-size:10px;letter-spacing:1.5px;color:var(--dng);font-family:'Space Mono',monospace;margin-bottom:8px;display:flex;align-items:center;gap:6px;">
+            <i class="ti ti-clock-alert" style="font-size:13px;"></i> PENDING APPROVALS
+            <span id="pendingCount" style="background:rgba(231,76,60,.2);color:var(--dng);border:1px solid rgba(231,76,60,.4);border-radius:10px;padding:1px 8px;font-size:9px;">0</span>
+          </div>
+          <div id="pendingListContainer" style="display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;"></div>
+        </div>
         <div style="font-size:10px;letter-spacing:1.5px;color:var(--mut);font-family:'Space Mono',monospace;margin-bottom:8px;">REGISTERED USERS</div>
         <div id="userListContainer" style="display:flex;flex-direction:column;gap:6px;max-height:200px;overflow-y:auto;"></div>
         <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;">
@@ -2061,14 +2108,72 @@ const DEFAULT_OP_PERMS = {
   vnum: false, route: false, outCut: false, isOnCall: false
 };
 
+function switchAuthTab(tab) {
+  const loginPanel = document.getElementById('loginPanel');
+  const registerPanel = document.getElementById('registerPanel');
+  const loginBtn = document.getElementById('tabLoginBtn');
+  const registerBtn = document.getElementById('tabRegisterBtn');
+  const errEl = document.getElementById('loginError');
+  const sucEl = document.getElementById('loginSuccess');
+  if(errEl) { errEl.style.display = 'none'; }
+  if(sucEl) { sucEl.style.display = 'none'; }
+  if(tab === 'login') {
+    loginPanel.style.display = 'block';
+    registerPanel.style.display = 'none';
+    loginBtn.style.background = 'var(--acc)'; loginBtn.style.color = '#000';
+    registerBtn.style.background = 'transparent'; registerBtn.style.color = 'var(--mut)';
+  } else {
+    loginPanel.style.display = 'none';
+    registerPanel.style.display = 'block';
+    registerBtn.style.background = 'var(--acc2)'; registerBtn.style.color = '#000';
+    loginBtn.style.background = 'transparent'; loginBtn.style.color = 'var(--mut)';
+  }
+}
+
+async function doRegister() {
+  const empId = document.getElementById('regEmpId').value.trim().toUpperCase();
+  const name = document.getElementById('regName').value.trim();
+  const pass = document.getElementById('regPass').value;
+  const pass2 = document.getElementById('regPass2').value;
+  const errEl = document.getElementById('loginError');
+  const sucEl = document.getElementById('loginSuccess');
+  errEl.style.display = 'none';
+  sucEl.style.display = 'none';
+
+  if(!empId || !name || !pass || !pass2) { errEl.textContent = 'Sab fields zaroor bharein'; errEl.style.display = 'block'; return; }
+  if(pass !== pass2) { errEl.textContent = 'Passwords match nahi kar rahe'; errEl.style.display = 'block'; return; }
+  if(empId === DEFAULT_ADMIN.empId) { errEl.textContent = 'Yeh ID reserved hai'; errEl.style.display = 'block'; return; }
+
+  try {
+    const users = await window._fbUsers.loadUsers();
+    if(users[empId]) {
+      errEl.textContent = 'Yeh Employee ID pehle se registered hai'; errEl.style.display = 'block'; return;
+    }
+    // Save as pending
+    await db.ref(`linehaul/pending/${empId}`).set({ empId, name, pass, requestedAt: new Date().toLocaleString('en-PK', { timeZone: 'Asia/Karachi', hour12: true }) });
+    sucEl.textContent = `✓ Request bhej di gayi! Admin se approval ka intezaar karein.`;
+    sucEl.style.display = 'block';
+    document.getElementById('regEmpId').value = '';
+    document.getElementById('regName').value = '';
+    document.getElementById('regPass').value = '';
+    document.getElementById('regPass2').value = '';
+  } catch(e) {
+    errEl.textContent = 'Network error — dobara try karein'; errEl.style.display = 'block';
+  }
+}
+
 async function doLogin() {
   const empId = document.getElementById('loginEmpId').value.trim().toUpperCase();
   const name = document.getElementById('loginName').value.trim();
   const pass = document.getElementById('loginPass').value;
   const errEl = document.getElementById('loginError');
+  const sucEl = document.getElementById('loginSuccess');
+  if(errEl) { errEl.style.display = 'none'; }
+  if(sucEl) { sucEl.style.display = 'none'; }
   
-  if(!empId || !name || !pass) {
-    errEl.textContent = 'Sab fields bharein'; errEl.style.display = 'block'; return;
+  if(!empId || !pass) {
+    if(errEl) { errEl.textContent = 'Employee ID aur Password zaroor bharein'; errEl.style.display = 'block'; }
+    return;
   }
   
   // Check default admin
@@ -2080,36 +2185,52 @@ async function doLogin() {
   
   // Check Firebase users
   try {
+    // First check if still pending
+    const pendingSnap = await db.ref(`linehaul/pending/${empId}`).once('value');
+    if(pendingSnap.exists()) {
+      if(errEl) { errEl.textContent = '⏳ Aapki request pending hai — Admin approval ka intezaar karein'; errEl.style.display = 'block'; }
+      return;
+    }
+
     const users = await window._fbUsers.loadUsers();
     const userData = users[empId];
     if(userData && userData.pass === pass) {
-      currentUser = { empId, name: userData.name || name, role: userData.role || 'operator', permissions: userData.permissions || DEFAULT_OP_PERMS };
+      currentUser = { empId, name: userData.name || name || empId, role: userData.role || 'operator', permissions: userData.permissions || DEFAULT_OP_PERMS };
       loginSuccess();
     } else if(userData && userData.pass !== pass) {
-      errEl.textContent = 'Password galat hai'; errEl.style.display = 'block';
+      if(errEl) { errEl.textContent = '❌ Password galat hai'; errEl.style.display = 'block'; }
     } else {
-      // Auto-register as operator first time
-      const newUser = { empId, name, pass, role: 'operator', permissions: DEFAULT_OP_PERMS };
-      await window._fbUsers.saveUser(empId, newUser);
-      currentUser = { empId, name, role: 'operator', permissions: DEFAULT_OP_PERMS };
-      loginSuccess();
-      showToast(`${name} registered as Operator!`);
+      if(errEl) { errEl.textContent = '❌ User nahi mila. Pehle register karein ya Admin se rabta karein.'; errEl.style.display = 'block'; }
     }
   } catch(e) {
-    errEl.textContent = 'Network error — try again'; errEl.style.display = 'block';
+    if(errEl) { errEl.textContent = 'Network error — dobara try karein'; errEl.style.display = 'block'; }
   }
 }
 
 function loginSuccess() {
   document.getElementById('loginOverlay').style.display = 'none';
-  document.getElementById('loginError').style.display = 'none';
+  const errEl = document.getElementById('loginError');
+  if(errEl) errEl.style.display = 'none';
   // Update header badge
   document.getElementById('userBadgeName').textContent = currentUser.name;
   const rb = document.getElementById('userBadgeRole');
   rb.textContent = ROLE_LABELS[currentUser.role] || currentUser.role.toUpperCase();
   rb.className = 'login-role-badge ' + (ROLE_CLASSES[currentUser.role] || 'role-viewer');
+  // Check pending if admin
+  if(currentUser.role === 'admin') checkPendingBell();
   // Init app
   if(window._fbReady && typeof initApp === 'function') initApp();
+}
+
+async function checkPendingBell() {
+  const bell = document.getElementById('pendingBell');
+  if(!bell || currentUser?.role !== 'admin') return;
+  try {
+    const snap = await db.ref('linehaul/pending').once('value');
+    const count = snap.exists() ? Object.keys(snap.val()).length : 0;
+    if(count > 0) { bell.textContent = count; bell.style.display = 'flex'; }
+    else { bell.style.display = 'none'; }
+  } catch(e) { /* silent */ }
 }
 
 function doLogout() {
@@ -2119,6 +2240,11 @@ function doLogout() {
   document.getElementById('loginEmpId').value = '';
   document.getElementById('loginName').value = '';
   document.getElementById('loginPass').value = '';
+  const errEl = document.getElementById('loginError');
+  if(errEl) errEl.style.display = 'none';
+  const sucEl = document.getElementById('loginSuccess');
+  if(sucEl) sucEl.style.display = 'none';
+  switchAuthTab('login');
 }
 
 function openUserPanel() {
@@ -2132,8 +2258,65 @@ function openUserPanel() {
   const adminSec = document.getElementById('adminUserSection');
   adminSec.style.display = currentUser.role === 'admin' ? 'block' : 'none';
   
-  if(currentUser.role === 'admin') renderUserList();
+  if(currentUser.role === 'admin') { renderPendingList(); renderUserList(); }
   document.getElementById('userPanelModal').style.display = 'flex';
+}
+
+async function renderPendingList() {
+  const snap = await db.ref('linehaul/pending').once('value');
+  const pendingSection = document.getElementById('pendingSection');
+  const container = document.getElementById('pendingListContainer');
+  const countEl = document.getElementById('pendingCount');
+  
+  if(!snap.exists() || !Object.keys(snap.val()).length) {
+    pendingSection.style.display = 'none';
+    return;
+  }
+  
+  const pending = snap.val();
+  const entries = Object.values(pending);
+  pendingSection.style.display = 'block';
+  countEl.textContent = entries.length;
+  
+  container.innerHTML = entries.map(u => `
+    <div style="display:flex;align-items:center;gap:8px;background:rgba(231,76,60,.06);padding:8px 10px;border-radius:8px;border:1px solid rgba(231,76,60,.25);">
+      <i class="ti ti-user-question" style="font-size:14px;color:var(--wrn);flex-shrink:0;"></i>
+      <div style="flex:1;min-width:0;">
+        <div style="font-size:12px;font-weight:700;color:var(--text);">${u.name}</div>
+        <div style="font-size:10px;color:var(--acc2);font-family:'Space Mono',monospace;">${u.empId}</div>
+        <div style="font-size:9px;color:var(--mut);font-family:'Space Mono',monospace;">${u.requestedAt || ''}</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px;">
+        <select id="roleFor_${u.empId}" style="padding:3px 6px;background:var(--surface);border:1px solid var(--border);border-radius:5px;color:var(--text);font-family:'Oswald',sans-serif;font-size:11px;outline:none;">
+          <option value="operator">Operator</option>
+          <option value="viewer">Viewer</option>
+          <option value="admin">Admin</option>
+        </select>
+        <div style="display:flex;gap:4px;">
+          <button onclick="approveUser('${u.empId}','${u.name}','${u.pass}')" style="flex:1;padding:4px 7px;background:rgba(39,174,96,.15);color:var(--ok);border:1px solid rgba(39,174,96,.4);border-radius:5px;cursor:pointer;font-size:11px;font-family:'Oswald',sans-serif;font-weight:700;">✓ Approve</button>
+          <button onclick="rejectUser('${u.empId}','${u.name}')" style="flex:1;padding:4px 7px;background:rgba(231,76,60,.12);color:var(--dng);border:1px solid rgba(231,76,60,.35);border-radius:5px;cursor:pointer;font-size:11px;font-family:'Oswald',sans-serif;font-weight:700;">✕ Reject</button>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function approveUser(empId, name, pass) {
+  const roleEl = document.getElementById(`roleFor_${empId}`);
+  const role = roleEl ? roleEl.value : 'operator';
+  const perms = { ...DEFAULT_OP_PERMS, vnum: role==='admin', route: role==='admin', outCut: role==='admin', isOnCall: role==='admin' };
+  await window._fbUsers.saveUser(empId, { empId, name, pass, role, permissions: perms });
+  await db.ref(`linehaul/pending/${empId}`).remove();
+  showToast(`✅ ${name} (${empId}) approved as ${role.toUpperCase()}!`);
+  renderPendingList();
+  renderUserList();
+}
+
+async function rejectUser(empId, name) {
+  if(!confirm(`${name} (${empId}) ki request reject karein?`)) return;
+  await db.ref(`linehaul/pending/${empId}`).remove();
+  showToast(`${name} ki request reject ho gayi.`);
+  renderPendingList();
 }
 
 async function renderUserList() {
