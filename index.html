@@ -1,7 +1,3 @@
-
-
-
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2436,6 +2432,9 @@ async function adminSaveUser() {
   };
 
   await window._fbUsers.saveUser(empId, { empId, name, pass, role, permissions: perms });
+  showToast(`${name} (${empId}) saved!`);
+  renderUserList();
+}
 
 async function deleteUser(empId) {
   if(!confirm(`Delete user ${empId}?`)) return;
