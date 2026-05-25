@@ -1,6 +1,7 @@
 
 
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -413,6 +414,53 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 .field-locked input,.field-locked select,.field-locked textarea{opacity:.5;cursor:not-allowed;pointer-events:none;}
 .field-locked::after{content:'🔒 Admin only';font-size:9px;color:var(--mut);font-family:'Space Mono',monospace;margin-top:2px;}
 
+/* FM NODE ACCESS BADGES */
+.node-tab-btn{padding:6px 12px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--mut);cursor:pointer;font-family:'Space Mono',monospace;font-size:11px;font-weight:700;letter-spacing:1px;transition:all .15s;display:inline-flex;align-items:center;gap:5px;}
+.node-tab-btn:hover{border-color:#a67fd6;color:#a67fd6;}
+.node-tab-btn.active{background:rgba(166,127,214,.15);border-color:#a67fd6;color:#a67fd6;}
+.node-tab-btn.has-edit{border-color:rgba(166,127,214,.5);}
+.node-tab-btn.view-only{opacity:.7;}
+.node-overview-card{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;position:relative;overflow:hidden;cursor:pointer;transition:all .15s;}
+.node-overview-card:hover{border-color:#a67fd6;transform:translateY(-2px);}
+.node-overview-card::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--mut);}
+.node-overview-card.noc-active::before{background:#a67fd6;}
+.node-overview-card.noc-dispatched::before{background:var(--acc2);}
+.noc-name{font-size:12px;font-weight:700;color:#a67fd6;margin-bottom:4px;font-family:'Space Mono',monospace;}
+.noc-meta{font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;display:flex;flex-direction:column;gap:3px;}
+
+/* WATERMARK */
+body::after{
+  content:'DEVELOPED BY ASAD SULTAN';
+  position:fixed;
+  bottom:18px;
+  left:50%;
+  transform:translateX(-50%) rotate(0deg);
+  font-family:'Space Mono',monospace;
+  font-size:10px;
+  font-weight:700;
+  letter-spacing:3px;
+  color:rgba(240,165,0,.12);
+  pointer-events:none;
+  z-index:9999;
+  white-space:nowrap;
+  text-transform:uppercase;
+}
+.watermark-corner{
+  position:fixed;
+  bottom:10px;
+  right:14px;
+  font-family:'Space Mono',monospace;
+  font-size:9px;
+  letter-spacing:2px;
+  color:rgba(240,165,0,.18);
+  pointer-events:none;
+  z-index:9999;
+  text-transform:uppercase;
+}
+@media print{
+  body::after{color:rgba(0,0,0,.07)!important;}
+}
+
 /* PRINT OPTIMIZATION CSS */
 @media print {
   body { background: #fff !important; color: #000 !important; font-family: Arial, sans-serif !important; }
@@ -432,6 +480,7 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 </style>
 </head>
 <body>
+<div class="watermark-corner">ASAD SULTAN © 2025</div>
 
 <div id="appWrap" style="display:block">
 <header class="hdr">
@@ -468,7 +517,8 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
       </button>
       <div class="page-switch-dd" id="pageSwitchDD">
         <a class="active-page" onclick="switchPage('lsc')"><i class="ti ti-layout-dashboard" style="font-size:13px;color:var(--acc)"></i> LSC</a>
-        <a onclick="switchPage('route')"><i class="ti ti-truck-delivery" style="font-size:13px;color:var(--acc2)"></i> Route</a>
+        <a onclick="switchPage('route')"><i class="ti ti-truck-delivery" style="font-size:13px;color:var(--acc2)"></i> Route (FM)</a>
+        <a onclick="switchPage('fmnode')" style="border-top:1px solid var(--border);"><i class="ti ti-map-pins" style="font-size:13px;color:#a67fd6"></i> FM Nodes</a>
       </div>
     </div>
   </div>
@@ -818,7 +868,29 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
             <input type="checkbox" id="perm_leftpkgs" checked> Leftover &nbsp;
             <input type="checkbox" id="perm_lexrem" checked> LEX Remarks
           </div>
-          <button class="btn btn-acc" onclick="adminSaveUser()" style="width:100%;font-size:12px;padding:7px;">
+          <!-- FM NODE PERMISSIONS -->
+          <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
+            <div style="font-size:9px;letter-spacing:1.5px;color:#a67fd6;font-family:'Space Mono',monospace;margin-bottom:6px;">📍 FM NODE ACCESS (Edit = full control, View = read-only)</div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px;" id="nodePermGrid">
+              <div style="grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px;font-size:9px;color:var(--mut);font-family:'Space Mono',monospace;padding:4px 6px;background:var(--hi);border-radius:5px;">
+                <span>NODE</span><span style="text-align:center;">EDIT</span><span style="text-align:center;">VIEW</span>
+              </div>
+              <script>
+              document.addEventListener('DOMContentLoaded', () => {
+                const grid = document.getElementById('nodePermGrid');
+                if(!grid) return;
+                const nodes = ['PHR','PIT','PSH','PBP','PDH','PJT','PMT','PHP','PSA','PTS'];
+                nodes.forEach(id => {
+                  const row = document.createElement('div');
+                  row.style.cssText = 'grid-column:1/-1;display:grid;grid-template-columns:2fr 1fr 1fr;gap:4px;align-items:center;padding:3px 6px;background:var(--surface);border-radius:5px;border:1px solid var(--border);font-size:11px;font-family:\'Space Mono\',monospace;color:var(--text);';
+                  row.innerHTML = `<span style="color:#a67fd6;font-weight:700;">${id}</span><div style="text-align:center;"><input type="checkbox" id="nodePerm_edit_${id}" onchange="if(this.checked)document.getElementById('nodePerm_view_${id}').checked=true;" style="width:15px;height:15px;accent-color:#a67fd6;"></div><div style="text-align:center;"><input type="checkbox" id="nodePerm_view_${id}" style="width:15px;height:15px;accent-color:var(--mut);"></div>`;
+                  grid.appendChild(row);
+                });
+              });
+              </script>
+            </div>
+          </div>
+          <button class="btn btn-acc" onclick="adminSaveUser()" style="width:100%;font-size:12px;padding:7px;margin-top:8px;">
             <i class="ti ti-device-floppy" style="font-size:13px;vertical-align:-1px;margin-right:4px;"></i>Save User
           </button>
         </div>
@@ -966,6 +1038,194 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
   </div>
 
 </div>
+</div>
+
+<!-- ============================================================ -->
+<!-- FM NODE PAGE                                                  -->
+<!-- ============================================================ -->
+<div id="fmNodePage" style="display:none;">
+<header class="hdr">
+  <div class="logo">
+    <div class="logo-box" style="background:#a67fd6;">📍</div>
+    <div>
+      <div class="logo-title" style="color:#a67fd6;">FM NODE PORTAL</div>
+      <div class="logo-sub">STATION DISPATCH → LSC</div>
+    </div>
+  </div>
+  <div class="hdr-right">
+    <div id="fmNodeSyncBadge" class="sync-badge"><i class="ti ti-cloud" style="font-size:12px"></i><span id="fmNodeSyncText">Syncing...</span></div>
+    <div class="live"><div class="dot"></div>LIVE</div>
+    <div id="fmNodeClock" style="font-family:'Space Mono',monospace;font-size:12px;color:var(--mut);">--:--:--</div>
+    <div class="user-badge" onclick="openUserPanel()">
+      <i class="ti ti-user-circle" style="font-size:14px;color:#a67fd6;"></i>
+      <span id="fmNodeUserName" style="color:var(--text);">---</span>
+      <span id="fmNodeUserRole" class="login-role-badge role-viewer">VIEWER</span>
+    </div>
+    <div class="page-switcher">
+      <button class="page-switch-btn" onclick="toggleFmNodePageDD()" style="background:rgba(166,127,214,.12);border-color:rgba(166,127,214,.4);color:#a67fd6;">
+        <i class="ti ti-map-pins" style="font-size:13px"></i>
+        <span id="fmNodeActiveNodeLabel">FM Nodes</span>
+        <i class="ti ti-chevron-down" style="font-size:11px"></i>
+      </button>
+      <div class="page-switch-dd" id="fmNodePageDD">
+        <a onclick="switchPage('lsc')"><i class="ti ti-layout-dashboard" style="font-size:13px;color:var(--acc)"></i> LSC</a>
+        <a onclick="switchPage('route')"><i class="ti ti-truck-delivery" style="font-size:13px;color:var(--acc2)"></i> Route (FM)</a>
+        <a class="active-page" onclick="switchPage('fmnode')"><i class="ti ti-map-pins" style="font-size:13px;color:#a67fd6"></i> FM Nodes</a>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="main">
+  <!-- Node Selector Bar -->
+  <div class="date-bar" id="fmNodeSelectorBar">
+    <i class="ti ti-map-pins" style="color:#a67fd6;font-size:16px;flex-shrink:0;"></i>
+    <span style="font-family:'Space Mono',monospace;font-size:11px;color:var(--mut);">SELECT NODE:</span>
+    <div id="fmNodeTabsWrap" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;">
+      <input type="date" id="fmNodeDate" style="background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 10px;font-family:'Space Mono',monospace;font-size:12px;outline:none;cursor:pointer;">
+      <span id="fmNodePermLabel" style="font-family:'Space Mono',monospace;font-size:10px;padding:3px 10px;border-radius:10px;background:rgba(166,127,214,.1);border:1px solid rgba(166,127,214,.3);color:#a67fd6;">Node Access: --</span>
+    </div>
+  </div>
+
+  <!-- Node Stats -->
+  <div id="fmNodeStatsRow" style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;">
+    <div class="stat" style="border-top-color:#a67fd6"><div class="stat-lbl">Total Dispatched</div><div class="stat-val" id="fns0" style="color:#a67fd6">0</div><div class="stat-sub">Towards LSC</div></div>
+    <div class="stat" style="border-top-color:var(--ok)"><div class="stat-lbl">Arrived LSC</div><div class="stat-val" id="fns1" style="color:var(--ok)">0</div><div class="stat-sub">Confirmed</div></div>
+    <div class="stat" style="border-top-color:var(--acc2)"><div class="stat-lbl">Enroute</div><div class="stat-val" id="fns2" style="color:var(--acc2)">0</div><div class="stat-sub">In transit</div></div>
+    <div class="stat" style="border-top-color:var(--wrn)"><div class="stat-lbl">Total Packages</div><div class="stat-val" id="fns3" style="color:var(--wrn)">0</div><div class="stat-sub">Expected</div></div>
+    <div class="stat" style="border-top-color:var(--dng)"><div class="stat-lbl">Pending</div><div class="stat-val" id="fns4" style="color:var(--dng)">0</div><div class="stat-sub">Not dispatched</div></div>
+  </div>
+
+  <!-- Active Node Header -->
+  <div class="fm-panel">
+    <div class="fm-panel-hdr" style="border-bottom:2px solid rgba(166,127,214,.4);background:linear-gradient(135deg,rgba(166,127,214,.08),var(--surface));">
+      <div style="display:flex;align-items:center;gap:12px;">
+        <div id="fmNodeActiveIcon" style="width:40px;height:40px;background:rgba(166,127,214,.15);border:2px solid rgba(166,127,214,.4);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;">📍</div>
+        <div>
+          <div id="fmNodeActiveName" style="font-size:16px;font-weight:700;color:#a67fd6;letter-spacing:2px;">SELECT A NODE</div>
+          <div id="fmNodeActiveArea" style="font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;">Upar se node select karein</div>
+        </div>
+        <div id="fmNodeEditBadge" style="display:none;background:rgba(39,174,96,.1);border:1px solid rgba(39,174,96,.3);border-radius:8px;padding:4px 10px;font-size:10px;color:var(--ok);font-family:'Space Mono',monospace;">✏️ EDIT ACCESS</div>
+        <div id="fmNodeViewBadge" style="display:none;background:rgba(74,84,112,.1);border:1px solid rgba(74,84,112,.3);border-radius:8px;padding:4px 10px;font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;">👁 VIEW ONLY</div>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button class="btn btn-acc" id="fmNodeAddBtn" onclick="openFmNodeDispatchModal()" style="display:none;background:rgba(166,127,214,.9);border-color:#a67fd6;color:#fff;">
+          <i class="ti ti-truck-delivery"></i> Dispatch Vehicle
+        </button>
+        <button class="btn" id="fmNodeExportBtn" onclick="exportFmNodeCSV()" style="display:none;"><i class="ti ti-download"></i> Export</button>
+      </div>
+    </div>
+
+    <!-- Node dispatch table -->
+    <div class="fm-tbl-wrap">
+      <table class="fm-table" id="fmNodeTable">
+        <thead>
+          <tr>
+            <th style="width:24px"></th>
+            <th>Vehicle #</th>
+            <th>Driver</th>
+            <th>Packages</th>
+            <th>Dispatch Time</th>
+            <th>ETA to LSC</th>
+            <th>Arrived at LSC</th>
+            <th>Transit</th>
+            <th>Status</th>
+            <th>Remarks</th>
+            <th id="fmNodeActionsHead">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="fmNodeTbody">
+          <tr><td colspan="11" class="empty" style="font-family:'Space Mono',monospace;font-size:11px;">📍 Pehle upar se node select karein</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- All Nodes Overview -->
+  <div class="fm-panel">
+    <div class="fm-panel-hdr">
+      <span class="fm-panel-title" style="color:#a67fd6;"><i class="ti ti-layout-grid" style="vertical-align:-2px;margin-right:5px"></i>All FM Nodes — Today's Overview</span>
+      <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--mut)" id="fmNodeOverviewDate">--</span>
+    </div>
+    <div id="fmNodeOverviewGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;padding:12px;"></div>
+  </div>
+</div>
+</div>
+
+<!-- FM Node Dispatch Modal -->
+<div class="overlay" id="fmNodeModal" style="display:none">
+  <div class="modal wide">
+    <div class="modal-hdr" style="background:linear-gradient(135deg,rgba(166,127,214,.1),var(--surface));">
+      <span class="modal-title" style="color:#a67fd6;" id="fmNodeModalTitle"><i class="ti ti-truck-delivery"></i> Dispatch Vehicle</span>
+      <button class="ibt" onclick="closeFmNodeModal()"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="fmNodeEditIndex" value="-1">
+      <div style="background:rgba(166,127,214,.08);border:1px solid rgba(166,127,214,.2);border-radius:8px;padding:8px 12px;font-family:'Space Mono',monospace;font-size:11px;color:#a67fd6;margin-bottom:4px;">
+        <i class="ti ti-info-circle" style="margin-right:5px;"></i>
+        <span id="fmNodeModalNodeInfo">Node: --</span> → Dispatching Towards: <strong>LSC HUB</strong>
+      </div>
+      <div class="frow">
+        <div class="field">
+          <label>Vehicle Number</label>
+          <input type="text" id="fnVnum" placeholder="e.g. LHR-FM-201" oninput="fmNodeVehicleLookup(this.value)">
+        </div>
+        <div class="field">
+          <label>Driver Name</label>
+          <input type="text" id="fnDriver" placeholder="Driver ka naam">
+        </div>
+      </div>
+      <div id="fnVehicleSuggestBox" style="display:none;background:rgba(166,127,214,.08);border:1px solid rgba(166,127,214,.3);border-radius:8px;padding:8px 12px;font-family:'Space Mono',monospace;font-size:11px;margin-top:-6px;">
+        <div style="font-size:9px;color:var(--mut);letter-spacing:1px;margin-bottom:4px;">ROUTE MATCH FOUND</div>
+        <div id="fnVehicleSuggestContent" style="color:#a67fd6;"></div>
+      </div>
+      <div class="frow">
+        <div class="field">
+          <label>Package Count</label>
+          <input type="number" id="fnPkgs" value="0" min="0">
+        </div>
+        <div class="field">
+          <label>Dispatch Time (from Node)</label>
+          <input type="time" id="fnDispatch" onchange="fnUpdateTransit()">
+        </div>
+      </div>
+      <div class="frow">
+        <div class="field">
+          <label>ETA to LSC</label>
+          <input type="time" id="fnEta">
+        </div>
+        <div class="field">
+          <label>Arrived at LSC <span style="font-size:9px;color:var(--acc2);font-family:'Space Mono',monospace;">(Actual)</span></label>
+          <input type="time" id="fnArrivalTime" onchange="fnUpdateTransit()">
+        </div>
+      </div>
+      <div class="frow">
+        <div class="field">
+          <label>Status</label>
+          <select id="fnStatus">
+            <option value="Preparing">📦 Preparing</option>
+            <option value="Dispatched">🚛 Dispatched</option>
+            <option value="Enroute">🔄 Enroute to LSC</option>
+            <option value="Arrived">✅ Arrived at LSC</option>
+            <option value="Delayed">⚠️ Delayed</option>
+          </select>
+        </div>
+        <div class="field" style="justify-content:center;padding-top:12px;">
+          <div id="fnTransitPreview" style="background:rgba(0,201,167,.08);border:1px solid rgba(0,201,167,.25);border-radius:8px;padding:8px 12px;font-family:'Space Mono',monospace;font-size:11px;text-align:center;display:none;">
+            <div style="font-size:9px;color:var(--mut);letter-spacing:1px;margin-bottom:3px;">TRANSIT TIME</div>
+            <div id="fnTransitCalc" style="font-size:18px;font-weight:700;color:var(--acc2)">--</div>
+            <div id="fnTransitNote" style="font-size:9px;color:var(--mut);margin-top:2px;"></div>
+          </div>
+        </div>
+      </div>
+      <div class="field"><label>Remarks</label><input type="text" id="fnRemarks" placeholder="Koi notes..."></div>
+    </div>
+    <div class="modal-ft" style="background:linear-gradient(135deg,rgba(166,127,214,.05),var(--surface));">
+      <button class="btn" onclick="closeFmNodeModal()">Cancel</button>
+      <button class="btn btn-acc" onclick="saveFmNodeDispatch()" style="background:rgba(166,127,214,.9);border-color:#a67fd6;">Save Dispatch</button>
+    </div>
+  </div>
 </div>
 
 <!-- FM Add/Edit Vehicle Modal -->
@@ -2318,35 +2578,35 @@ document.addEventListener('click', function(e) {
 });
 
 function switchPage(page) {
-  // Close both dropdowns
-  document.getElementById('pageSwitchDD').classList.remove('open');
-  const routeDD = document.getElementById('routePageSwitchDD');
-  if(routeDD) routeDD.classList.remove('open');
+  // Close all dropdowns
+  document.querySelectorAll('.page-switch-dd').forEach(dd => dd.classList.remove('open'));
 
   const lscPage = document.getElementById('appWrap');
   const routePage = document.getElementById('routePage');
+  const fmNodePageEl = document.getElementById('fmNodePage');
   const label = document.getElementById('pageLabel');
 
-  // Update active-page on LSC header links
-  document.querySelectorAll('#pageSwitchDD a').forEach((a, i) => {
-    a.classList.toggle('active-page', i === (page === 'lsc' ? 0 : 1));
-  });
-  // Update active-page on Route header links
-  document.querySelectorAll('#routePageSwitchDD a').forEach((a, i) => {
-    a.classList.toggle('active-page', i === (page === 'lsc' ? 0 : 1));
-  });
+  lscPage.style.display = page === 'lsc' ? 'block' : 'none';
+  routePage.style.display = page === 'route' ? 'block' : 'none';
+  if(fmNodePageEl) fmNodePageEl.style.display = page === 'fmnode' ? 'block' : 'none';
+
+  // Update active-page on all page switcher links
+  document.querySelectorAll('#pageSwitchDD a, #routePageSwitchDD a, #fmNodePageDD a').forEach(a => a.classList.remove('active-page'));
 
   if(page === 'lsc') {
-    lscPage.style.display = 'block';
-    routePage.style.display = 'none';
+    document.querySelectorAll('#pageSwitchDD a').forEach((a,i) => { if(i===0) a.classList.add('active-page'); });
+    document.querySelectorAll('#routePageSwitchDD a').forEach((a,i) => { if(i===0) a.classList.add('active-page'); });
     if(label) label.textContent = 'LSC';
-  } else {
-    lscPage.style.display = 'none';
-    routePage.style.display = 'block';
-    // Sync cutoff from LSC input into FM ring
+  } else if(page === 'route') {
+    document.querySelectorAll('#pageSwitchDD a').forEach((a,i) => { if(i===1) a.classList.add('active-page'); });
+    document.querySelectorAll('#routePageSwitchDD a').forEach((a,i) => { if(i===1) a.classList.add('active-page'); });
     const cutoffEl = document.getElementById('globalCutoff');
     if(cutoffEl) globalCutoffVal = cutoffEl.value || globalCutoffVal;
     initFmPage();
+  } else if(page === 'fmnode') {
+    document.querySelectorAll('#fmNodePageDD a').forEach((a,i) => { if(i===2) a.classList.add('active-page'); });
+    if(label) label.textContent = 'FM Nodes';
+    if(typeof initFmNodePage === 'function') initFmNodePage();
   }
 }
 
@@ -2774,6 +3034,499 @@ document.addEventListener('DOMContentLoaded', () => {
   if(d) d.addEventListener('change', updateFmTransitPreview);
   if(a) a.addEventListener('change', updateFmTransitPreview);
 });
+
+// ============================================================
+//  FM NODE SYSTEM — Station-level Dispatch Tracker
+// ============================================================
+const FM_NODES = [
+  { id: 'PHR', name: 'PHR', label: 'Peer Hyder Road', icon: '📍', area: 'Lahore Central' },
+  { id: 'PIT', name: 'PIT', label: 'Peco Industrial Town', icon: '🏭', area: 'Lahore Industrial' },
+  { id: 'PSH', name: 'PSH', label: 'Peco Shah', icon: '📍', area: 'Lahore West' },
+  { id: 'PBP', name: 'PBP', label: 'Pak Bazar / Peco', icon: '📍', area: 'Lahore East' },
+  { id: 'PDH', name: 'PDH', label: 'Pak Datanagar Hub', icon: '📦', area: 'Lahore North' },
+  { id: 'PJT', name: 'PJT', label: 'Peco Johar Town', icon: '📍', area: 'Lahore South' },
+  { id: 'PMT', name: 'PMT', label: 'Peco Model Town', icon: '📍', area: 'Lahore Central' },
+  { id: 'PHP', name: 'PHP', label: 'Peco Hub Point', icon: '🔀', area: 'Lahore Hub' },
+  { id: 'PSA', name: 'PSA', label: 'Peco Shadra/Airport', icon: '✈️', area: 'Lahore Airport' },
+  { id: 'PTS', name: 'PTS', label: 'Peco Township', icon: '📍', area: 'Lahore West' }
+];
+
+let fmNodeCurrentNode = null; // { id, name, ... }
+let fmNodeDate = '';
+let fmNodeData = {}; // nodeId -> { vehicles: [] }
+let fmNodeListeners = {};
+
+// Firebase helpers for FM Nodes
+window._fbNodes = {
+  async saveNodeDay(nodeId, date, data) { return safeDB.set(`linehaul/nodes/${nodeId}/${date}`, data); },
+  async loadNodeDay(nodeId, date) { return (await safeDB.get(`linehaul/nodes/${nodeId}/${date}`)) || { vehicles: [] }; },
+  onNodeDayChange(nodeId, date, cb) { return safeDB.on(`linehaul/nodes/${nodeId}/${date}`, cb); },
+  offNodeDayChange(nodeId, date) { safeDB.off(`linehaul/nodes/${nodeId}/${date}`); }
+};
+
+function initFmNodePage() {
+  // Set today's date
+  const today = toDay();
+  fmNodeDate = today;
+  document.getElementById('fmNodeDate').value = today;
+  document.getElementById('fmNodeOverviewDate').textContent = today;
+
+  // Build node tabs based on user permissions
+  buildFmNodeTabs();
+
+  // Update header user info
+  if(currentUser) {
+    document.getElementById('fmNodeUserName').textContent = currentUser.name;
+    const rb = document.getElementById('fmNodeUserRole');
+    rb.textContent = ROLE_LABELS[currentUser.role] || currentUser.role.toUpperCase();
+    rb.className = 'login-role-badge ' + (ROLE_CLASSES[currentUser.role] || 'role-viewer');
+  }
+
+  // Load all nodes overview
+  loadAllNodesOverview();
+
+  // Date change handler
+  document.getElementById('fmNodeDate').addEventListener('change', function() {
+    fmNodeDate = this.value;
+    document.getElementById('fmNodeOverviewDate').textContent = fmNodeDate;
+    if(fmNodeCurrentNode) loadFmNodeData(fmNodeCurrentNode.id);
+    loadAllNodesOverview();
+  });
+
+  // Auto-select first allowed node
+  const allowedNodes = getFmNodeAllowedIds();
+  if(allowedNodes.length > 0) {
+    setTimeout(() => selectFmNode(allowedNodes[0]), 300);
+  }
+}
+
+function getFmNodeAllowedIds() {
+  // Admin sees all; else filter by user's assignedNodes
+  if(!currentUser) return [];
+  if(currentUser.role === 'admin') return FM_NODES.map(n => n.id);
+  // Users with editNodes or viewNodes permissions
+  const edit = currentUser.editNodes || [];
+  const view = currentUser.viewNodes || [];
+  return [...new Set([...edit, ...view])];
+}
+
+function canEditFmNode(nodeId) {
+  if(!currentUser) return false;
+  if(currentUser.role === 'admin') return true;
+  const editNodes = currentUser.editNodes || [];
+  return editNodes.includes(nodeId);
+}
+
+function buildFmNodeTabs() {
+  const wrap = document.getElementById('fmNodeTabsWrap');
+  if(!wrap) return;
+  wrap.innerHTML = '';
+
+  // Admin: show all; Operator/Viewer: show only their nodes
+  let nodesToShow = FM_NODES;
+  if(currentUser?.role !== 'admin') {
+    const allowed = getFmNodeAllowedIds();
+    nodesToShow = FM_NODES.filter(n => allowed.includes(n.id));
+  }
+
+  if(nodesToShow.length === 0) {
+    wrap.innerHTML = `<span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--dng);">🔒 Koi node assign nahi — Admin se rabta karein</span>`;
+    return;
+  }
+
+  nodesToShow.forEach(node => {
+    const canEdit = canEditFmNode(node.id);
+    const btn = document.createElement('button');
+    btn.className = `node-tab-btn ${canEdit ? 'has-edit' : 'view-only'}`;
+    btn.id = `fmNodeTab_${node.id}`;
+    btn.innerHTML = `${node.icon} ${node.id} ${canEdit ? '<span style="color:var(--ok);font-size:9px;">✏</span>' : '<span style="color:var(--mut);font-size:9px;">👁</span>'}`;
+    btn.title = `${node.label} — ${canEdit ? 'Edit Access' : 'View Only'}`;
+    btn.onclick = () => selectFmNode(node.id);
+    wrap.appendChild(btn);
+  });
+}
+
+async function selectFmNode(nodeId) {
+  const node = FM_NODES.find(n => n.id === nodeId);
+  if(!node) return;
+
+  // Check access
+  const allowed = getFmNodeAllowedIds();
+  if(currentUser?.role !== 'admin' && !allowed.includes(nodeId)) {
+    showToast('🔒 Is node ka access nahi!'); return;
+  }
+
+  // Update active tab styling
+  document.querySelectorAll('.node-tab-btn').forEach(b => b.classList.remove('active'));
+  const activeBtn = document.getElementById(`fmNodeTab_${nodeId}`);
+  if(activeBtn) activeBtn.classList.add('active');
+
+  fmNodeCurrentNode = node;
+
+  // Update header
+  document.getElementById('fmNodeActiveName').textContent = `${node.id} — ${node.label}`;
+  document.getElementById('fmNodeActiveArea').textContent = node.area + ' → LSC HUB';
+  document.getElementById('fmNodeActiveIcon').textContent = node.icon;
+
+  const canEdit = canEditFmNode(nodeId);
+  document.getElementById('fmNodeEditBadge').style.display = canEdit ? 'flex' : 'none';
+  document.getElementById('fmNodeViewBadge').style.display = canEdit ? 'none' : 'flex';
+  document.getElementById('fmNodeAddBtn').style.display = canEdit ? 'inline-flex' : 'none';
+  document.getElementById('fmNodeExportBtn').style.display = 'inline-flex';
+  document.getElementById('fmNodePermLabel').textContent = `Node: ${nodeId} — ${canEdit ? 'EDIT' : 'VIEW'}`;
+
+  // Update modal node info
+  document.getElementById('fmNodeModalNodeInfo').textContent = `Node: ${node.id} (${node.label})`;
+
+  // Turn off previous listener
+  if(fmNodeListeners[nodeId]) {
+    window._fbNodes.offNodeDayChange(nodeId, fmNodeDate);
+  }
+
+  // Real-time listener
+  fmNodeListeners[nodeId] = window._fbNodes.onNodeDayChange(nodeId, fmNodeDate, (data) => {
+    if(!fmNodeCurrentNode || fmNodeCurrentNode.id !== nodeId) return;
+    fmNodeData[nodeId] = data || { vehicles: [] };
+    renderFmNodeTable();
+    renderFmNodeStats();
+  });
+
+  await loadFmNodeData(nodeId);
+}
+
+async function loadFmNodeData(nodeId) {
+  const data = await window._fbNodes.loadNodeDay(nodeId, fmNodeDate);
+  fmNodeData[nodeId] = data || { vehicles: [] };
+  renderFmNodeTable();
+  renderFmNodeStats();
+}
+
+function renderFmNodeTable() {
+  const tbody = document.getElementById('fmNodeTbody');
+  if(!fmNodeCurrentNode) return;
+  const nodeId = fmNodeCurrentNode.id;
+  const vehicles = (fmNodeData[nodeId] || {}).vehicles || [];
+  const canEdit = canEditFmNode(nodeId);
+
+  if(vehicles.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="11" class="empty" style="font-family:'Space Mono',monospace;font-size:11px;">📦 Koi dispatch record nahi — "Dispatch Vehicle" se add karein</td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = vehicles.map((v, idx) => {
+    const mins = calcTransitMins(v.dispatch, v.arrivalTime);
+    let transitStr = '---';
+    if(mins !== null) {
+      const h = Math.floor(mins/60), m = mins%60;
+      transitStr = h > 0 ? `${h}h ${m}m` : `${m}m`;
+    }
+    const statusColors = { Preparing:'var(--mut)', Dispatched:'var(--acc)', Enroute:'var(--acc2)', Arrived:'var(--ok)', Delayed:'var(--dng)' };
+    const sc = statusColors[v.status] || 'var(--mut)';
+    const dotColor = v.status === 'Arrived' ? 'neon-green' : v.status === 'Enroute' || v.status === 'Dispatched' ? 'neon-orange' : v.status === 'Delayed' ? 'neon-red' : 'neon-grey';
+    const actionsHtml = canEdit
+      ? `<div class="acts">
+          <button class="ibt" onclick="editFmNodeVehicle(${idx})" title="Edit"><i class="ti ti-edit"></i></button>
+          <button class="ibt del" onclick="deleteFmNodeVehicle(${idx})" title="Delete"><i class="ti ti-trash"></i></button>
+        </div>`
+      : `<span style="font-family:'Space Mono',monospace;font-size:9px;color:var(--mut);">VIEW ONLY</span>`;
+
+    return `<tr>
+      <td style="text-align:center;padding:9px 5px;"><span class="neon-dot ${dotColor}"></span></td>
+      <td class="vid">${v.vnum || '---'}</td>
+      <td style="font-size:11px;">${v.driver || '---'}</td>
+      <td class="time-t">${v.pkgs || 0}</td>
+      <td class="time-t">${v.dispatch || '---'}</td>
+      <td class="time-t">${v.eta || '---'}</td>
+      <td class="time-t" style="color:var(--ok)">${v.arrivalTime || '---'}</td>
+      <td class="time-t" style="color:${mins !== null && mins <= 45 ? 'var(--ok)' : mins !== null && mins <= 90 ? 'var(--wrn)' : 'var(--dng)'}">${transitStr}</td>
+      <td><span class="sbadge" style="background:${sc}20;color:${sc};border:1px solid ${sc}50;">${v.status || 'Preparing'}</span></td>
+      <td style="font-size:11px;max-width:150px;overflow:hidden;text-overflow:ellipsis;">${v.remarks || '---'}</td>
+      <td>${actionsHtml}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderFmNodeStats() {
+  if(!fmNodeCurrentNode) return;
+  const vehicles = (fmNodeData[fmNodeCurrentNode.id] || {}).vehicles || [];
+  const arrived = vehicles.filter(v => v.status === 'Arrived').length;
+  const enroute = vehicles.filter(v => v.status === 'Enroute' || v.status === 'Dispatched').length;
+  const totalPkgs = vehicles.reduce((s, v) => s + (parseInt(v.pkgs) || 0), 0);
+  const preparing = vehicles.filter(v => v.status === 'Preparing').length;
+
+  document.getElementById('fns0').textContent = vehicles.length;
+  document.getElementById('fns1').textContent = arrived;
+  document.getElementById('fns2').textContent = enroute;
+  document.getElementById('fns3').textContent = totalPkgs.toLocaleString();
+  document.getElementById('fns4').textContent = preparing;
+}
+
+async function loadAllNodesOverview() {
+  const grid = document.getElementById('fmNodeOverviewGrid');
+  if(!grid) return;
+  grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--mut);font-family:'Space Mono',monospace;font-size:11px;"><div class="spin-lg"></div>Loading nodes...</div>`;
+
+  // Load all accessible nodes
+  const allowed = currentUser?.role === 'admin' ? FM_NODES.map(n => n.id) : getFmNodeAllowedIds();
+  const nodesToShow = currentUser?.role === 'admin' ? FM_NODES : FM_NODES.filter(n => allowed.includes(n.id));
+
+  const dataPromises = nodesToShow.map(async node => {
+    const data = await window._fbNodes.loadNodeDay(node.id, fmNodeDate);
+    return { node, data: data || { vehicles: [] } };
+  });
+
+  const results = await Promise.all(dataPromises);
+
+  if(results.length === 0) {
+    grid.innerHTML = `<div style="grid-column:1/-1;text-align:center;padding:20px;color:var(--mut);font-family:'Space Mono',monospace;font-size:11px;">Koi node accessible nahi</div>`;
+    return;
+  }
+
+  grid.innerHTML = results.map(({ node, data }) => {
+    const vs = data.vehicles || [];
+    const arrived = vs.filter(v => v.status === 'Arrived').length;
+    const enroute = vs.filter(v => v.status === 'Enroute' || v.status === 'Dispatched').length;
+    const totalPkgs = vs.reduce((s, v) => s + (parseInt(v.pkgs) || 0), 0);
+    const canEdit = canEditFmNode(node.id);
+
+    let cardClass = '';
+    if(arrived > 0 && enroute === 0 && vs.length > 0) cardClass = 'noc-active';
+    else if(enroute > 0) cardClass = 'noc-dispatched';
+
+    return `<div class="node-overview-card ${cardClass}" onclick="selectFmNode('${node.id}')" title="Click to open ${node.id}">
+      <div class="noc-name">${node.icon} ${node.id}
+        ${canEdit ? '<span style="font-size:8px;color:var(--ok);margin-left:5px;">✏</span>' : '<span style="font-size:8px;color:var(--mut);margin-left:5px;">👁</span>'}
+      </div>
+      <div style="font-size:10px;color:var(--mut);font-family:\'Space Mono\',monospace;margin-bottom:8px;">${node.label}</div>
+      <div class="noc-meta">
+        <span>🚛 Dispatched: <strong style="color:var(--text)">${vs.length}</strong></span>
+        <span>✅ Arrived: <strong style="color:var(--ok)">${arrived}</strong></span>
+        ${enroute > 0 ? `<span>🔄 Enroute: <strong style="color:var(--acc2)">${enroute}</strong></span>` : ''}
+        <span>📦 Pkgs: <strong style="color:var(--acc)">${totalPkgs.toLocaleString()}</strong></span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function openFmNodeDispatchModal() {
+  if(!fmNodeCurrentNode) { showToast('Pehle node select karein!'); return; }
+  if(!canEditFmNode(fmNodeCurrentNode.id)) { showToast('🔒 Is node pe edit access nahi!'); return; }
+  document.getElementById('fmNodeModal').style.display = 'flex';
+  document.getElementById('fmNodeModalTitle').innerHTML = `<i class="ti ti-truck-delivery"></i> ${fmNodeCurrentNode.id} → LSC Dispatch`;
+  document.getElementById('fmNodeEditIndex').value = '-1';
+  document.getElementById('fnVnum').value = '';
+  document.getElementById('fnDriver').value = '';
+  document.getElementById('fnPkgs').value = '0';
+  document.getElementById('fnDispatch').value = '';
+  document.getElementById('fnEta').value = '';
+  document.getElementById('fnArrivalTime').value = '';
+  document.getElementById('fnStatus').value = 'Dispatched';
+  document.getElementById('fnRemarks').value = '';
+  document.getElementById('fnTransitPreview').style.display = 'none';
+  document.getElementById('fnVehicleSuggestBox').style.display = 'none';
+}
+
+function closeFmNodeModal() { document.getElementById('fmNodeModal').style.display = 'none'; }
+
+function editFmNodeVehicle(idx) {
+  if(!fmNodeCurrentNode) return;
+  if(!canEditFmNode(fmNodeCurrentNode.id)) { showToast('🔒 View only access!'); return; }
+  const v = (fmNodeData[fmNodeCurrentNode.id] || {}).vehicles[idx];
+  if(!v) return;
+  document.getElementById('fmNodeModal').style.display = 'flex';
+  document.getElementById('fmNodeModalTitle').innerHTML = `<i class="ti ti-edit"></i> Edit — ${fmNodeCurrentNode.id} Dispatch`;
+  document.getElementById('fmNodeEditIndex').value = idx;
+  document.getElementById('fnVnum').value = v.vnum || '';
+  document.getElementById('fnDriver').value = v.driver || '';
+  document.getElementById('fnPkgs').value = v.pkgs || '0';
+  document.getElementById('fnDispatch').value = v.dispatch || '';
+  document.getElementById('fnEta').value = v.eta || '';
+  document.getElementById('fnArrivalTime').value = v.arrivalTime || '';
+  document.getElementById('fnStatus').value = v.status || 'Dispatched';
+  document.getElementById('fnRemarks').value = v.remarks || '';
+  document.getElementById('fnVehicleSuggestBox').style.display = 'none';
+  fnUpdateTransit();
+}
+
+async function saveFmNodeDispatch() {
+  if(!fmNodeCurrentNode) return;
+  const nodeId = fmNodeCurrentNode.id;
+  if(!canEditFmNode(nodeId)) { showToast('🔒 Edit access nahi!'); return; }
+
+  const vnum = document.getElementById('fnVnum').value.trim().toUpperCase();
+  if(!vnum) { showToast('Vehicle number likhein!'); return; }
+
+  const dispatch = document.getElementById('fnDispatch').value;
+  const arrivalTime = document.getElementById('fnArrivalTime').value;
+  let status = document.getElementById('fnStatus').value;
+  if(arrivalTime && status !== 'Arrived') status = 'Arrived';
+
+  const obj = {
+    vnum,
+    driver: document.getElementById('fnDriver').value.trim(),
+    pkgs: parseInt(document.getElementById('fnPkgs').value) || 0,
+    dispatch,
+    eta: document.getElementById('fnEta').value,
+    arrivalTime,
+    status,
+    remarks: document.getElementById('fnRemarks').value.trim(),
+    node: nodeId,
+    dispatchedTowards: 'LSC',
+    updatedBy: currentUser?.empId || 'unknown',
+    updatedAt: new Date().toISOString()
+  };
+
+  if(!fmNodeData[nodeId]) fmNodeData[nodeId] = { vehicles: [] };
+  const idx = parseInt(document.getElementById('fmNodeEditIndex').value);
+  if(idx > -1) fmNodeData[nodeId].vehicles[idx] = obj;
+  else fmNodeData[nodeId].vehicles.push(obj);
+
+  await window._fbNodes.saveNodeDay(nodeId, fmNodeDate, fmNodeData[nodeId]);
+  closeFmNodeModal();
+
+  const mins = calcTransitMins(dispatch, arrivalTime);
+  if(mins !== null) {
+    const h = Math.floor(mins/60), m = mins%60;
+    showToast(`${nodeId} → LSC dispatch saved! Transit: ${h>0?h+'h ':''}${m}m`);
+  } else {
+    showToast(`${nodeId} dispatch record save ho gaya!`);
+  }
+
+  // Refresh overview
+  loadAllNodesOverview();
+}
+
+async function deleteFmNodeVehicle(idx) {
+  if(!fmNodeCurrentNode) return;
+  const nodeId = fmNodeCurrentNode.id;
+  if(!canEditFmNode(nodeId)) { showToast('🔒 Delete nahi kar sakte — View only!'); return; }
+  if(!confirm('Is dispatch record ko delete karein?')) return;
+  fmNodeData[nodeId].vehicles.splice(idx, 1);
+  await window._fbNodes.saveNodeDay(nodeId, fmNodeDate, fmNodeData[nodeId]);
+  showToast('Record delete ho gaya.');
+  loadAllNodesOverview();
+}
+
+function fmNodeVehicleLookup(vnum) {
+  if(!vnum || vnum.length < 3) { document.getElementById('fnVehicleSuggestBox').style.display = 'none'; return; }
+  // Look up in Route FM data for this vehicle
+  const v = vnum.toUpperCase();
+  const fmVehicle = (fmCurrentData?.vehicles || []).find(fv => (fv.vnum || '').toUpperCase().includes(v));
+  const suggest = document.getElementById('fnVehicleSuggestBox');
+  const content = document.getElementById('fnVehicleSuggestContent');
+
+  if(fmVehicle) {
+    suggest.style.display = 'block';
+    content.innerHTML = `🚛 <strong>${fmVehicle.vnum}</strong> — Pickup: <span style="color:var(--acc2)">${fmVehicle.pickupPoint || '—'}</span> — Pkgs: <strong>${fmVehicle.pkgs || 0}</strong> — Status: <strong>${fmVehicle.status || '—'}</strong>
+    <button onclick="fnAutoFillFromRoute('${fmVehicle.vnum}')" style="margin-left:10px;padding:2px 8px;border-radius:5px;border:1px solid rgba(166,127,214,.4);background:rgba(166,127,214,.1);color:#a67fd6;cursor:pointer;font-size:10px;font-family:\'Space Mono\',monospace;">Auto Fill</button>`;
+  } else {
+    suggest.style.display = 'none';
+  }
+}
+
+function fnAutoFillFromRoute(vnumStr) {
+  const fmVehicle = (fmCurrentData?.vehicles || []).find(fv => fv.vnum === vnumStr);
+  if(!fmVehicle) return;
+  document.getElementById('fnVnum').value = fmVehicle.vnum || '';
+  document.getElementById('fnDriver').value = fmVehicle.driver || '';
+  document.getElementById('fnPkgs').value = fmVehicle.pkgs || '0';
+  if(fmVehicle.dispatch) document.getElementById('fnDispatch').value = fmVehicle.dispatch;
+  if(fmVehicle.eta) document.getElementById('fnEta').value = fmVehicle.eta;
+  if(fmVehicle.arrivalTime) document.getElementById('fnArrivalTime').value = fmVehicle.arrivalTime;
+  document.getElementById('fnStatus').value = fmVehicle.status || 'Dispatched';
+  fnUpdateTransit();
+  document.getElementById('fnVehicleSuggestBox').style.display = 'none';
+  showToast('Route data se auto-fill ho gaya!');
+}
+
+function fnUpdateTransit() {
+  const dispatch = document.getElementById('fnDispatch').value;
+  const arrivalTime = document.getElementById('fnArrivalTime').value;
+  const preview = document.getElementById('fnTransitPreview');
+  if(!dispatch || !arrivalTime) { preview.style.display = 'none'; return; }
+  const mins = calcTransitMins(dispatch, arrivalTime);
+  if(mins === null) { preview.style.display = 'none'; return; }
+  const h = Math.floor(mins/60), m = mins%60;
+  document.getElementById('fnTransitCalc').textContent = h > 0 ? `${h}h ${m}m` : `${m}m`;
+  let perf = mins <= 45 ? '🟢 Excellent' : mins <= 60 ? '🟡 Good' : mins <= 90 ? '🟠 Slow' : '🔴 Very Late';
+  document.getElementById('fnTransitNote').textContent = `${dispatch} → ${arrivalTime} · ${perf}`;
+  document.getElementById('fnTransitCalc').style.color = mins <= 45 ? 'var(--ok)' : mins <= 60 ? 'var(--acc2)' : mins <= 90 ? 'var(--wrn)' : 'var(--dng)';
+  preview.style.display = 'block';
+}
+
+function exportFmNodeCSV() {
+  if(!fmNodeCurrentNode) { showToast('Pehle node select karein!'); return; }
+  const nodeId = fmNodeCurrentNode.id;
+  const vs = (fmNodeData[nodeId] || {}).vehicles || [];
+  if(!vs.length) { showToast('Export ke liye koi data nahi!'); return; }
+  let csv = 'Node,Vehicle#,Driver,Packages,Dispatch Time,ETA to LSC,Arrived at LSC,Transit (mins),Status,Remarks,Updated By\n';
+  vs.forEach(v => {
+    const mins = calcTransitMins(v.dispatch, v.arrivalTime);
+    csv += `"${nodeId}","${v.vnum}","${v.driver}",${v.pkgs},"${v.dispatch}","${v.eta}","${v.arrivalTime||''}","${mins !== null ? mins : ''}","${v.status}","${v.remarks}","${v.updatedBy||''}"\n`;
+  });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `FMNode_${nodeId}_${fmNodeDate}.csv`;
+  a.click();
+  showToast(`${nodeId} CSV export ho gaya!`);
+}
+
+function toggleFmNodePageDD() {
+  const dd = document.getElementById('fmNodePageDD');
+  dd.classList.toggle('open');
+  document.addEventListener('click', function handler(e) {
+    if(!e.target.closest('.page-switcher')) { dd.classList.remove('open'); document.removeEventListener('click', handler); }
+  });
+}
+
+// FM Node clock
+setInterval(() => {
+  const n = new Date();
+  const clockEl = document.getElementById('fmNodeClock');
+  if(clockEl) clockEl.textContent = `${String(n.getHours()).padStart(2,'0')}:${String(n.getMinutes()).padStart(2,'0')}:${String(n.getSeconds()).padStart(2,'0')}`;
+}, 1000);
+
+// ============================================================
+//  ADMIN: Add Node Assignments to User Management
+// ============================================================
+// Override adminSaveUser to include node permissions
+const _origAdminSaveUser = adminSaveUser;
+async function adminSaveUser() {
+  if(currentUser?.role !== 'admin') return showToast('Admin only!');
+  const empId = document.getElementById('newUserEmpId').value.trim().toUpperCase();
+  const name = document.getElementById('newUserName').value.trim();
+  const pass = document.getElementById('newUserPass').value;
+  const role = document.getElementById('newUserRole').value;
+  if(!empId || !name || !pass) return showToast('Sab fields zaroor bharein');
+
+  const perms = {
+    dept: document.getElementById('perm_dept').checked,
+    arr: document.getElementById('perm_arr').checked,
+    pkg: document.getElementById('perm_pkg').checked,
+    status: document.getElementById('perm_status').checked,
+    lex: document.getElementById('perm_lex').checked,
+    leftpkgs: document.getElementById('perm_leftpkgs').checked,
+    lexrem: document.getElementById('perm_lexrem').checked,
+    vnum: role === 'admin', route: role === 'admin',
+    outCut: role === 'admin', isOnCall: role === 'admin'
+  };
+
+  // Node permissions
+  const editNodes = FM_NODES.map(n => n.id).filter(id => {
+    const el = document.getElementById(`nodePerm_edit_${id}`);
+    return el && el.checked;
+  });
+  const viewNodes = FM_NODES.map(n => n.id).filter(id => {
+    const el = document.getElementById(`nodePerm_view_${id}`);
+    return el && el.checked;
+  });
+
+  await window._fbUsers.saveUser(empId, { empId, name, pass, role, permissions: perms, editNodes, viewNodes });
+  showToast(`${name} (${empId}) saved! Edit Nodes: [${editNodes.join(', ')}], View Nodes: [${viewNodes.join(', ')}]`);
+  renderUserList();
+}
+
+// Patch switchPage is now the main switchPage above — FM nodes handled there.
 </script>
 </body>
 </html>
