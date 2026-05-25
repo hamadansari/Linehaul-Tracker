@@ -1968,7 +1968,10 @@ async function saveVehicle() {
 
   closeModal();
   currentDayData.globalCutoff = globalCutoffVal;
-  if(!isRangeMode) await window._fb.saveDay(selectedDate, currentDayData);
+  if(!isRangeMode) {
+    await window._fb.saveDay(selectedDate, currentDayData);
+    syncToSheets('linehaul', selectedDate, currentDayData);
+  }
   else showToast('Range mode: changes saved to today only');
   
   // Log history
@@ -1983,7 +1986,10 @@ async function deleteVehicle(idx) {
     const v = currentDayData.vehicles[idx];
     await logVehicleChange(v?.vnum || idx, 'DELETED vehicle record', v, null);
     currentDayData.vehicles.splice(idx, 1);
-    if(!isRangeMode) await window._fb.saveDay(selectedDate, currentDayData);
+    if(!isRangeMode) {
+      await window._fb.saveDay(selectedDate, currentDayData);
+      syncToSheets('linehaul', selectedDate, currentDayData);
+    }
     showToast('Record Dropped.');
   }
 }
@@ -2996,6 +3002,7 @@ async function saveFmVehicle() {
   else fmCurrentData.vehicles.push(obj);
   closeFmModal();
   await window._fb.saveFmDay(fmSelectedDate, fmCurrentData);
+  syncToSheets('fm', fmSelectedDate, fmCurrentData);
   const mins = calcTransitMins(dispatch, arrivalTime);
   if(mins !== null) {
     const h = Math.floor(mins/60), m = mins%60;
@@ -3009,6 +3016,7 @@ async function deleteFmVehicle(idx) {
   if(!confirm('Is FM vehicle ko delete karein?')) return;
   fmCurrentData.vehicles.splice(idx, 1);
   await window._fb.saveFmDay(fmSelectedDate, fmCurrentData);
+  syncToSheets('fm', fmSelectedDate, fmCurrentData);
   showToast('FM Record delete ho gaya.');
 }
 
@@ -3528,6 +3536,28 @@ async function adminSaveUser() {
 }
 
 // Patch switchPage is now the main switchPage above — FM nodes handled there.
+
+// ================================================================
+//  GOOGLE SHEETS SYNC
+//  Apna Apps Script Web App URL neeche daalen
+// ================================================================
+const SHEETS_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbwiEze5XSsnzte-X1oYdsEf-PiYvLMrvWKC6HWxS-yxx7YiBcilvn2n11r7Wuh4byrReQ/exec';
+
+async function syncToSheets(type, date, data) {
+  if (!SHEETS_WEBHOOK_URL || SHEETS_WEBHOOK_URL.includes('YOUR_APPS_SCRIPT')) return;
+  try {
+    const user = currentUser?.name || currentUser?.empId || 'Unknown';
+    await fetch(SHEETS_WEBHOOK_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, date, data, user })
+    });
+    showToast('📊 Sheets sync ho gaya!', 'ok', 2000);
+  } catch(err) {
+    console.warn('Sheets sync failed:', err.message);
+  }
+}
 </script>
 </body>
 </html>
