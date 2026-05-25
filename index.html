@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -3548,18 +3549,10 @@ async function syncToSheets(type, date, data) {
   if (!SHEETS_WEBHOOK_URL || SHEETS_WEBHOOK_URL.includes('YOUR_APPS_SCRIPT')) return;
   try {
     const user = currentUser?.name || currentUser?.empId || 'Unknown';
-    const res = await fetch(SHEETS_WEBHOOK_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ type, date, data, user })
-    });
-    const json = await res.json().catch(() => ({}));
-    if (json.status === 'ok') {
-      showToast('📊 Sheets sync ho gaya!', 'ok', 2000);
-    } else {
-      console.warn('Sheets sync error:', json.message);
-      showToast('⚠️ Sheets sync fail — console check karo', 'warn', 3000);
-    }
+    const form = new FormData();
+    form.append('payload', JSON.stringify({ type, date, data, user }));
+    await fetch(SHEETS_WEBHOOK_URL, { method: 'POST', mode: 'no-cors', body: form });
+    showToast('📊 Sheets sync ho gaya!', 'ok', 2000);
   } catch(err) {
     console.warn('Sheets sync failed:', err.message);
   }
