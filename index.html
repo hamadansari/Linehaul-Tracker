@@ -1,5 +1,6 @@
 
 
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -244,6 +245,14 @@ td{padding:9px 10px;white-space:nowrap;vertical-align:middle;}
 .toast{background:var(--card);border:1px solid var(--border);border-radius:9px;padding:10px 14px;font-size:12px;box-shadow:0 6px 20px rgba(0,0,0,.4);animation:tsin .25s ease;}
 .loading{text-align:center;padding:50px;color:var(--mut);font-family:'Space Mono',monospace;}
 .spin-lg{width:24px;height:24px;border:2.5px solid var(--border);border-top-color:var(--acc);border-radius:50%;animation:spin .7s linear infinite;margin:0 auto 12px;}
+
+/* FM PENDING ARRIVALS */
+.fm-pending-dot-dispatched { display:inline-block;width:8px;height:8px;border-radius:50%;background:#f59e0b;box-shadow:0 0 6px #f59e0b;animation:pulse 1.5s infinite; }
+.fm-pending-dot-enroute { display:inline-block;width:8px;height:8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 6px #38bdf8;animation:pulse 1.5s infinite; }
+.fm-pending-source-node { background:rgba(166,127,214,0.15);border:1px solid rgba(166,127,214,0.4);color:#a67fd6;padding:2px 7px;border-radius:10px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700; }
+.fm-pending-source-route { background:rgba(56,189,248,0.12);border:1px solid rgba(56,189,248,0.3);color:#38bdf8;padding:2px 7px;border-radius:10px;font-size:9px;font-family:'Space Mono',monospace;font-weight:700; }
+.btn-mark-arrived { background:rgba(39,174,96,0.15);border:1px solid rgba(39,174,96,0.4);color:#27ae60;padding:4px 10px;border-radius:6px;cursor:pointer;font-family:'Oswald',sans-serif;font-size:11px;font-weight:600;transition:all .15s;display:inline-flex;align-items:center;gap:4px; }
+.btn-mark-arrived:hover { background:rgba(39,174,96,0.3);border-color:var(--ok); }
 
 /* ROUTE MAP MODAL */
 .sla-tbl{width:100%;border-collapse:collapse;font-size:12px;}
@@ -577,6 +586,50 @@ body::after{
 
   <div id="loadingMsg" class="loading"><div class="spin-lg"></div>Syncing Dashboard...</div>
 
+  <!-- FM PENDING ARRIVALS SECTION -->
+  <div id="fmPendingSection" style="display:none;">
+    <div class="panel" style="border-top:3px solid #f59e0b;">
+      <div class="panel-hdr" style="background:rgba(245,158,11,0.08);">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span class="panel-title" style="color:#f59e0b;display:flex;align-items:center;gap:6px;">
+            <i class="ti ti-clock-bolt" style="font-size:14px;"></i>
+            FM PENDING ARRIVALS
+          </span>
+          <span id="fmPendingBadge" style="background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);color:#f59e0b;font-family:'Space Mono',monospace;font-size:10px;padding:2px 8px;border-radius:10px;font-weight:700;">0 pending</span>
+          <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--mut);">— FM Nodes aur Route se dispatch hue, LSC pe nahi pohanche</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button class="btn" onclick="loadFmPendingArrivals()" style="font-size:11px;padding:4px 10px;"><i class="ti ti-refresh" style="font-size:11px;vertical-align:-1px;"></i> Refresh</button>
+          <button class="btn" onclick="toggleFmPendingSection()" id="fmPendingToggleBtn" style="font-size:11px;padding:4px 10px;"><i class="ti ti-chevron-up" style="font-size:11px;"></i> Hide</button>
+        </div>
+      </div>
+      <div id="fmPendingBody">
+        <div class="tbl-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:28px;"></th>
+                <th>Vehicle #</th>
+                <th>Source</th>
+                <th>Node / Pickup</th>
+                <th>Packages</th>
+                <th>Dispatch Time</th>
+                <th>ETA to LSC</th>
+                <th>Status</th>
+                <th>Driver</th>
+                <th>Remarks</th>
+                <th style="width:120px;">Action</th>
+              </tr>
+            </thead>
+            <tbody id="fmPendingTbody">
+              <tr><td colspan="11" class="empty">Loading FM data...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="contentArea" style="display:none">
     <div class="grid2">
       <div class="panel">
@@ -812,8 +865,7 @@ body::after{
     </div>
 
     <div style="font-size:10px;color:var(--mut);font-family:'Space Mono',monospace;background:var(--hi);padding:9px 11px;border-radius:7px;line-height:1.8;margin-top:4px;border:1px solid var(--border);">
-      <strong style="color:var(--acc);">Admin Login:</strong> EMP-000 / admin1122<br>
-      <span style="color:var(--mut);">Account chahiye? Admin se rabta karein.</span>
+      
     </div>
 
     <button id="loginBtn" onclick="doLogin()" style="width:100%;margin-top:4px;padding:12px;font-size:15px;letter-spacing:1.5px;background:var(--acc);color:#000;border:none;border-radius:9px;font-family:'Oswald',sans-serif;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;transition:background .15s;">
@@ -1472,8 +1524,10 @@ async function loadDateRange(from, to) {
   
   document.getElementById('loadingMsg').style.display = 'none';
   document.getElementById('contentArea').style.display = 'block';
+  document.getElementById('fmPendingSection').style.display = 'block';
   renderDashboard();
   setSyncBadge('synced', 'Range Loaded');
+  loadFmPendingArrivals();
 }
 
 function setupRealtimeSync(date) {
@@ -1493,8 +1547,11 @@ function setupRealtimeSync(date) {
     }
     document.getElementById('loadingMsg').style.display = 'none';
     document.getElementById('contentArea').style.display = 'block';
+    document.getElementById('fmPendingSection').style.display = 'block';
     renderDashboard();
     setSyncBadge('synced', 'Database Cloud Active');
+    // FM Pending section bhi update karo
+    loadFmPendingArrivals();
   });
 }
 
@@ -2650,6 +2707,12 @@ function switchPage(page) {
     document.querySelectorAll('#pageSwitchDD a').forEach((a,i) => { if(i===0) a.classList.add('active-page'); });
     document.querySelectorAll('#routePageSwitchDD a').forEach((a,i) => { if(i===0) a.classList.add('active-page'); });
     if(label) label.textContent = 'LSC';
+    // FM Pending section refresh karo
+    const fmPend = document.getElementById('fmPendingSection');
+    if(fmPend && document.getElementById('contentArea').style.display !== 'none') {
+      fmPend.style.display = 'block';
+      loadFmPendingArrivals();
+    }
   } else if(page === 'route') {
     document.querySelectorAll('#pageSwitchDD a').forEach((a,i) => { if(i===1) a.classList.add('active-page'); });
     document.querySelectorAll('#routePageSwitchDD a').forEach((a,i) => { if(i===1) a.classList.add('active-page'); });
@@ -3583,6 +3646,184 @@ async function adminSaveUser() {
 }
 
 // Patch switchPage is now the main switchPage above — FM nodes handled there.
+
+// ================================================================
+//  FM PENDING ARRIVALS — LSC Page mein FM/Node dispatched vehicles
+// ================================================================
+
+let fmPendingSectionVisible = true;
+let fmPendingRefreshInterval = null;
+
+// LSC page load hone par FM Pending section bhi load karo
+async function loadFmPendingArrivals() {
+  const section = document.getElementById('fmPendingSection');
+  const tbody = document.getElementById('fmPendingTbody');
+  if(!section || !tbody) return;
+
+  // Aaj ki date
+  const today = (typeof selectedDate !== 'undefined' && selectedDate) ? selectedDate : toDay();
+
+  try {
+    let allPending = [];
+
+    // 1) FM Nodes se dispatched vehicles fetch karo
+    const nodePromises = FM_NODES.map(async node => {
+      try {
+        const data = await window._fbNodes.loadNodeDay(node.id, today);
+        const vs = (data || {}).vehicles || [];
+        // Sirf wo jo Arrived nahi hue
+        return vs
+          .filter(v => v.status !== 'Arrived')
+          .map(v => ({
+            ...v,
+            sourceType: 'node',
+            sourceLabel: node.id,
+            sourceFullLabel: `${node.id} — ${node.label}`,
+            _nodeId: node.id,
+            _nodeObj: node
+          }));
+      } catch(e) { return []; }
+    });
+    const nodeResults = await Promise.all(nodePromises);
+    nodeResults.forEach(arr => allPending.push(...arr));
+
+    // 2) Route (FM) se dispatched vehicles fetch karo
+    try {
+      const fmData = await window._fb.loadFmDay(today);
+      const fmVs = (fmData || {}).vehicles || [];
+      fmVs
+        .filter(v => v.status !== 'Arrived')
+        .forEach(v => {
+          allPending.push({
+            ...v,
+            sourceType: 'route',
+            sourceLabel: v.pickupPoint || 'Route FM',
+            sourceFullLabel: `Route FM — ${v.pickupPoint || 'Unknown'}`,
+            _nodeId: null
+          });
+        });
+    } catch(e) {}
+
+    // Section show/hide
+    section.style.display = allPending.length > 0 ? 'block' : 'block'; // hamesha show karo
+    document.getElementById('fmPendingBadge').textContent = `${allPending.length} pending`;
+
+    if(allPending.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="11" class="empty" style="color:var(--ok);">✅ Sab FM vehicles LSC pe pohunch chuke hain!</td></tr>`;
+      return;
+    }
+
+    // Sort: dispatch time ke mutabiq
+    allPending.sort((a, b) => {
+      if(!a.dispatch) return 1;
+      if(!b.dispatch) return -1;
+      return a.dispatch.localeCompare(b.dispatch);
+    });
+
+    tbody.innerHTML = allPending.map((v, idx) => {
+      const isNode = v.sourceType === 'node';
+      const sourceBadge = isNode
+        ? `<span class="fm-pending-source-node">📍 NODE</span>`
+        : `<span class="fm-pending-source-route">🚛 ROUTE FM</span>`;
+
+      const dotClass = (v.status === 'Enroute') ? 'fm-pending-dot-enroute' : 'fm-pending-dot-dispatched';
+      const statusColor = (v.status === 'Enroute') ? '#38bdf8' : (v.status === 'Delayed') ? 'var(--dng)' : '#f59e0b';
+
+      // ETA check — agar cutoff se zyada ho toh red
+      const toMin = t => { if(!t) return null; const [h,m] = t.split(':').map(Number); return h*60+m; };
+      const etaMin = toMin(v.eta);
+      const cutoffMin = toMin(globalCutoffVal);
+      let etaColor = 'var(--text)';
+      if(etaMin && cutoffMin) {
+        etaColor = etaMin >= cutoffMin ? 'var(--dng)' : etaMin >= cutoffMin - 20 ? 'var(--wrn)' : 'var(--ok)';
+      }
+
+      const markArrivedData = encodeURIComponent(JSON.stringify({ vnum: v.vnum, sourceType: v.sourceType, nodeId: v._nodeId, dispatch: v.dispatch }));
+
+      return `<tr>
+        <td style="text-align:center;padding:9px 5px;"><span class="${dotClass}"></span></td>
+        <td class="vid">${v.vnum || '---'}</td>
+        <td>${sourceBadge}</td>
+        <td style="font-size:11px;font-family:'Space Mono',monospace;color:var(--acc2);">${v.sourceLabel || '---'}</td>
+        <td class="time-t" style="color:var(--acc);">${parseInt(v.pkgs||0).toLocaleString()}</td>
+        <td class="time-t">${v.dispatch || '---'}</td>
+        <td class="time-t" style="color:${etaColor};font-weight:700;">${v.eta || '---'}</td>
+        <td><span class="sbadge" style="background:${statusColor}20;color:${statusColor};border:1px solid ${statusColor}50;">${v.status || 'Dispatched'}</span></td>
+        <td style="font-size:11px;color:var(--mut);">${v.driver || '---'}</td>
+        <td style="font-size:11px;color:var(--mut);max-width:120px;overflow:hidden;text-overflow:ellipsis;" title="${v.remarks||''}">${v.remarks || '---'}</td>
+        <td>
+          <button class="btn-mark-arrived" onclick="markFmVehicleArrived('${encodeURIComponent(JSON.stringify({ vnum: v.vnum, sourceType: v.sourceType, nodeId: v._nodeId, dispatch: v.dispatch, date: today }))}')" title="LSC pe pohunch gaya — Arrived mark karein">
+            <i class="ti ti-check" style="font-size:11px;"></i> Mark Arrived
+          </button>
+        </td>
+      </tr>`;
+    }).join('');
+
+  } catch(err) {
+    tbody.innerHTML = `<tr><td colspan="11" class="empty" style="color:var(--dng);">FM data load nahi ho saka. Refresh karein.</td></tr>`;
+    console.error('FM Pending load error:', err);
+  }
+}
+
+async function markFmVehicleArrived(encodedData) {
+  let info;
+  try { info = JSON.parse(decodeURIComponent(encodedData)); } catch(e) { showToast('Error!'); return; }
+
+  const now = new Date();
+  const arrivalTime = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  const today = info.date || toDay();
+
+  try {
+    if(info.sourceType === 'node' && info.nodeId) {
+      // FM Node vehicle ko arrived mark karo
+      const data = await window._fbNodes.loadNodeDay(info.nodeId, today);
+      const vs = (data || {}).vehicles || [];
+      const idx = vs.findIndex(v => v.vnum === info.vnum && v.dispatch === info.dispatch);
+      if(idx === -1) { showToast('Vehicle nahi mila — shayad delete ho gaya!'); return; }
+      vs[idx].status = 'Arrived';
+      vs[idx].arrivalTime = arrivalTime;
+      vs[idx].updatedBy = currentUser?.empId || 'LSC';
+      vs[idx].updatedAt = new Date().toISOString();
+      await window._fbNodes.saveNodeDay(info.nodeId, today, { vehicles: vs });
+      showToast(`✅ ${info.vnum} — Arrived at ${arrivalTime} (Node: ${info.nodeId})`);
+    } else if(info.sourceType === 'route') {
+      // Route FM vehicle ko arrived mark karo
+      const fmData = await window._fb.loadFmDay(today);
+      const vs = (fmData || {}).vehicles || [];
+      const idx = vs.findIndex(v => v.vnum === info.vnum && v.dispatch === info.dispatch);
+      if(idx === -1) { showToast('Vehicle nahi mila — shayad delete ho gaya!'); return; }
+      vs[idx].status = 'Arrived';
+      vs[idx].arrivalTime = arrivalTime;
+      vs[idx].updatedAt = new Date().toISOString();
+      await window._fb.saveFmDay(today, { ...fmData, vehicles: vs });
+      showToast(`✅ ${info.vnum} — Arrived at ${arrivalTime} (Route FM)`);
+    }
+
+    // Refresh pending list
+    setTimeout(loadFmPendingArrivals, 500);
+  } catch(err) {
+    showToast('❌ Arrived mark nahi ho saka. Dobara try karein.');
+    console.error('Mark arrived error:', err);
+  }
+}
+
+function toggleFmPendingSection() {
+  fmPendingSectionVisible = !fmPendingSectionVisible;
+  const body = document.getElementById('fmPendingBody');
+  const btn = document.getElementById('fmPendingToggleBtn');
+  if(body) body.style.display = fmPendingSectionVisible ? 'block' : 'none';
+  if(btn) btn.innerHTML = fmPendingSectionVisible
+    ? '<i class="ti ti-chevron-up" style="font-size:11px;"></i> Hide'
+    : '<i class="ti ti-chevron-down" style="font-size:11px;"></i> Show';
+}
+
+// LSC page load hone par aur date change hone par FM Pending auto-load karo
+function initFmPendingOnLscPage() {
+  loadFmPendingArrivals();
+  // Auto refresh har 60 second mein
+  if(fmPendingRefreshInterval) clearInterval(fmPendingRefreshInterval);
+  fmPendingRefreshInterval = setInterval(loadFmPendingArrivals, 60000);
+}
 
 // ================================================================
 //  GOOGLE SHEETS SYNC
