@@ -1984,18 +1984,42 @@ async function saveVehicle() {
 
 async function deleteVehicle(idx) {
   if(currentUser?.role !== 'admin') return showToast('🔒 Sirf Admin records delete kar sakta hai!');
-  if(confirm('Purge this transaction row completely?')) {
-    const v = currentDayData.vehicles[idx];
-    await logVehicleChange(v?.vnum || idx, 'DELETED vehicle record', v, null);
-    currentDayData.vehicles.splice(idx, 1);
-    if(!isRangeMode) {
-      await window._fb.saveDay(selectedDate, currentDayData);
-      syncToSheets('linehaul', selectedDate, currentDayData);
+  
+  const v = currentDayData.vehicles[idx];
+  if(!v) return showToast('Vehicle nahi mili!');
+  
+  // Range mode: actual date pata karo us vehicle ki
+  const vehicleDate = v._date || selectedDate;
+  
+  if(!confirm(`Vehicle "${v.vnum || idx}" (${vehicleDate}) delete karein?`)) return;
+  
+  await logVehicleChange(v?.vnum || idx, 'DELETED vehicle record', v, null);
+  
+  if(isRangeMode && v._date) {
+    // Range mode: us specific date ka data load karo, wahan se delete karo
+    const targetDayData = allDatesData[v._date];
+    if(targetDayData && targetDayData.vehicles) {
+      const originalIdx = targetDayData.vehicles.findIndex(
+        orig => orig.vnum === v.vnum && orig.dept === v.dept && orig.route === v.route
+      );
+      if(originalIdx !== -1) {
+        targetDayData.vehicles.splice(originalIdx, 1);
+        await window._fb.saveDay(v._date, targetDayData);
+        syncToSheets('linehaul', v._date, targetDayData);
+      }
     }
-    showToast('Record Dropped.');
+    // currentDayData (merged view) bhi update karo
+    currentDayData.vehicles.splice(idx, 1);
+    renderDashboard();
+    showToast(`✅ Record delete ho gaya (${v._date})!`);
+  } else {
+    // Normal single-date mode
+    currentDayData.vehicles.splice(idx, 1);
+    await window._fb.saveDay(selectedDate, currentDayData);
+    syncToSheets('linehaul', selectedDate, currentDayData);
+    showToast('✅ Record Dropped.');
   }
 }
-
 function toggleAddCity() {
   let row = document.getElementById('addCityRow');
   row.style.display = row.style.display === 'none' ? 'flex' : 'none';
