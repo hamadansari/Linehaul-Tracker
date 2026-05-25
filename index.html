@@ -2347,6 +2347,23 @@ function slaMetCheck(deptTime, cutoffTime) {
 //  AUTH SYSTEM — Admin creates users, no self-registration
 // ============================================================
 let currentUser = null;
+  // ✅ Refresh pe session restore karo
+document.addEventListener('DOMContentLoaded', () => {
+  const saved = sessionStorage.getItem('lh_session');
+  if(saved) {
+    try {
+      currentUser = JSON.parse(saved);
+      // Login overlay hide karo, app start karo
+      document.addEventListener('fb-ready', () => {
+        loginSuccess();
+      }, { once: true });
+      // Agar fb-ready already fire ho chuka ho
+      if(window._fbReady) loginSuccess();
+    } catch(e) {
+      sessionStorage.removeItem('lh_session');
+    }
+  }
+});
 const DEFAULT_ADMIN = { empId: 'EMP-000', name: 'Admin', role: 'admin', pass: 'admin123', permissions: { all: true } };
 const ROLE_LABELS = { admin: 'ADMIN', operator: 'OPERATOR', viewer: 'VIEWER' };
 const ROLE_CLASSES = { admin: 'role-admin', operator: 'role-operator', viewer: 'role-viewer' };
@@ -2394,6 +2411,9 @@ async function doLogin() {
 }
 
 function loginSuccess() {
+  // ✅ Session save karo — refresh pe bhi login rahe
+  sessionStorage.setItem('lh_session', JSON.stringify(currentUser));
+
   document.getElementById('loginOverlay').style.display = 'none';
   document.getElementById('loginError').style.display = 'none';
   document.getElementById('loginEmpId').value = '';
@@ -2407,6 +2427,7 @@ function loginSuccess() {
 
 function doLogout() {
   currentUser = null;
+  sessionStorage.removeItem('lh_session'); // ✅ Logout pe session clear
   document.getElementById('userPanelModal').style.display = 'none';
   document.getElementById('loginOverlay').style.display = 'flex';
 }
