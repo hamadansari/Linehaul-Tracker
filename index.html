@@ -866,7 +866,9 @@ body::after{
             <input type="checkbox" id="perm_status" checked> Status &nbsp;
             <input type="checkbox" id="perm_lex" checked> LEX App &nbsp;
             <input type="checkbox" id="perm_leftpkgs" checked> Leftover &nbsp;
-            <input type="checkbox" id="perm_lexrem" checked> LEX Remarks
+            <input type="checkbox" id="perm_lexrem" checked> LEX Remarks &nbsp;
+            <input type="checkbox" id="perm_vnum" checked> Vehicle # &nbsp;
+            <input type="checkbox" id="perm_route" checked> Route
           </div>
           <!-- FM NODE PERMISSIONS -->
           <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:8px;">
@@ -2322,7 +2324,7 @@ const ROLE_CLASSES = { admin: 'role-admin', operator: 'role-operator', viewer: '
 const DEFAULT_OP_PERMS = {
   dept: true, arr: true, pkg: true, status: true,
   lex: true, leftpkgs: true, lexrem: true,
-  vnum: false, route: false, outCut: false, isOnCall: false
+  vnum: true, route: true, outCut: false, isOnCall: true
 };
 
 async function doLogin() {
@@ -2427,10 +2429,11 @@ async function adminSaveUser() {
     lex: document.getElementById('perm_lex').checked,
     leftpkgs: document.getElementById('perm_leftpkgs').checked,
     lexrem: document.getElementById('perm_lexrem').checked,
-    vnum: role === 'admin', route: role === 'admin',
-    outCut: role === 'admin', isOnCall: role === 'admin'
+    vnum: role === 'admin' || (document.getElementById('perm_vnum')?.checked ?? true),
+    route: role === 'admin' || (document.getElementById('perm_route')?.checked ?? true),
+    outCut: role === 'admin', isOnCall: role !== 'viewer'
   };
-  
+
   await window._fbUsers.saveUser(empId, { empId, name, pass, role, permissions: perms });
   showToast(`${name} (${empId}) saved!`);
   renderUserList();
@@ -3507,8 +3510,9 @@ async function adminSaveUser() {
     lex: document.getElementById('perm_lex').checked,
     leftpkgs: document.getElementById('perm_leftpkgs').checked,
     lexrem: document.getElementById('perm_lexrem').checked,
-    vnum: role === 'admin', route: role === 'admin',
-    outCut: role === 'admin', isOnCall: role === 'admin'
+    vnum: role === 'admin' || (document.getElementById('perm_vnum')?.checked ?? true),
+    route: role === 'admin' || (document.getElementById('perm_route')?.checked ?? true),
+    outCut: role === 'admin', isOnCall: role !== 'viewer'
   };
 
   // Node permissions
